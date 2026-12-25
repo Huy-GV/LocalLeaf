@@ -15,8 +15,10 @@ internal static class TestRunner
     [STAThread]
     static int Main(string[] args)
     {
-        var application = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        application.InitializeComponent();
+        // The production App.OnStartup opens the real editor and restores the user session.
+        // Host the controls in a plain WPF application with no production startup handler.
+        var application = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        application.Activated += (_, _) => throw new InvalidOperationException("A test window was activated.");
         var context = new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher);
         SynchronizationContext.SetSynchronizationContext(context);
         var frame = new DispatcherFrame();
@@ -25,7 +27,10 @@ internal static class TestRunner
         {
             try
             {
+                await Dispatcher.Yield(DispatcherPriority.Background);
+                Assert(application.Windows.Count == 0, "Test startup created a window.");
                 await Run(args);
+                Assert(!application.Windows.Cast<Window>().Any(window => window.IsVisible), "A test window is visible.");
             }
             catch (Exception ex)
             {
@@ -39,6 +44,7 @@ internal static class TestRunner
 
         Dispatcher.CurrentDispatcher.BeginInvoke(new Action(Check));
         Dispatcher.PushFrame(frame);
+        application.Shutdown();
         if (error != null)
         {
             Console.WriteLine(error);
