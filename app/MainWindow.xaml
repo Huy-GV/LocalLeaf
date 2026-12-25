@@ -1,0 +1,221 @@
+<Window x:Class="TexDesk.MainWindow" Title="{x:Static core:Messages.AppTitle}"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:core="clr-namespace:TexDesk.Core;assembly=TexDesk.Core"
+  xmlns:ae="http://icsharpcode.net/sharpdevelop/avalonedit"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" MinWidth="840" MinHeight="490"
+  WindowStartupLocation="CenterScreen" Background="White" Foreground="#18323B" FontFamily="Segoe UI" FontSize="14"
+  UseLayoutRounding="True" AllowDrop="True" PreviewDragOver="Dragging" PreviewDrop="Dropped"
+  PreviewKeyDown="Shortcut" Closing="WindowClosing">
+  <Window.Resources>
+    <BooleanToVisibilityConverter x:Key="Visible" />
+    <Style TargetType="Button">
+      <Setter Property="Foreground" Value="#193943" />
+      <Setter Property="Background" Value="White" />
+      <Setter Property="Padding" Value="13,7" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="BorderBrush" Value="#CFDCDF" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Surface" CornerRadius="6" BorderThickness="1" Padding="{TemplateBinding Padding}"
+              BorderBrush="{TemplateBinding BorderBrush}" Background="{TemplateBinding Background}">
+              <ContentPresenter RecognizesAccessKey="True" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Surface" Property="BorderBrush" Value="#078C7C" />
+                <Setter TargetName="Surface" Property="Opacity" Value=".82" />
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Surface" Property="Opacity" Value=".65" />
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Surface" Property="Opacity" Value=".4" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Tool" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Padding" Value="7,3" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="FontSize" Value="13" />
+    </Style>
+    <Style x:Key="Symbol" TargetType="Button" BasedOn="{StaticResource Tool}">
+      <Setter Property="FontSize" Value="18" />
+      <Setter Property="MinWidth" Value="30" />
+      <Setter Property="Padding" Value="5,0" />
+    </Style>
+    <Style x:Key="Action" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Background" Value="#007365" />
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="BorderBrush" Value="#007365" />
+    </Style>
+  </Window.Resources>
+  <Grid Background="White">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="64" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition />
+      <RowDefinition Height="38" />
+    </Grid.RowDefinitions>
+    <DockPanel Margin="18,0">
+      <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+        <Button x:Name="Packages" Command="{Binding ToggleSetup}" Content="{x:Static core:Messages.PackagesLabel}"
+          Style="{StaticResource Tool}" Margin="0,0,14,0" />
+        <Button x:Name="RenderButton" Command="{Binding Render}" Style="{StaticResource Action}"
+          Content="{Binding RenderLabel}" MinWidth="92" ToolTip="{x:Static core:Messages.RenderTooltip}" />
+        <Button x:Name="Export" Command="{Binding Export}" Content="{x:Static core:Messages.ExportLabel}"
+          Margin="9,0,0,0" ToolTip="{x:Static core:Messages.ExportTooltip}" />
+      </StackPanel>
+      <StackPanel Orientation="Horizontal">
+        <Border Width="32" Height="32" CornerRadius="7" Background="#006F63">
+          <Path VerticalAlignment="Center" HorizontalAlignment="Center" Stroke="White" StrokeThickness="1.5"
+            StrokeLineJoin="Round" Data="M0,0 H10 L16,6 V20 H0 Z M10,0 V6 H16 M4,10 H12 M4,14 H10" />
+        </Border>
+        <TextBlock Text="{x:Static core:Messages.AppTitle}" FontSize="20" FontWeight="SemiBold"
+          VerticalAlignment="Center" Margin="10,0,23,0" />
+        <Button x:Name="Open" Command="{Binding Open}" Content="{x:Static core:Messages.OpenLabel}"
+          ToolTip="{x:Static core:Messages.OpenTooltip}" />
+        <Button x:Name="SaveTex" Command="{Binding SaveSource}" Content="{x:Static core:Messages.SaveSourceLabel}"
+          Margin="8,0,0,0" ToolTip="{x:Static core:Messages.SaveSourceTooltip}" />
+      </StackPanel>
+    </DockPanel>
+    <Border Grid.Row="1" x:Name="Setup" Visibility="{Binding ShowSetup, Converter={StaticResource Visible}}"
+      Background="#E6F6F1" Padding="18,12">
+      <DockPanel>
+        <Button DockPanel.Dock="Right" x:Name="Prepare" Command="{Binding Prepare}"
+          Content="{x:Static core:Messages.CheckLabel}" Style="{StaticResource Action}" />
+        <StackPanel DockPanel.Dock="Right" Margin="12,0">
+          <TextBlock FontSize="12" Text="{x:Static core:Messages.CheckExtras}" />
+          <TextBox Width="200" x:Name="Extra" Padding="5,3" BorderBrush="#A5C8C3"
+            ToolTip="{x:Static core:Messages.PackagesHint}" IsEnabled="{Binding IsIdle}"
+            Text="{Binding ExtraPackages, UpdateSourceTrigger=PropertyChanged}" />
+        </StackPanel>
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock FontWeight="SemiBold" Text="{x:Static core:Messages.PackagesTitle}" />
+          <TextBlock x:Name="SetupNote" FontSize="13" TextWrapping="Wrap" Text="{Binding SetupNote}" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+    <Grid Grid.Row="2">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="48*" MinWidth="280" />
+        <ColumnDefinition Width="5" />
+        <ColumnDefinition Width="52*" MinWidth="386" />
+      </Grid.ColumnDefinitions>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="43" />
+        <RowDefinition />
+      </Grid.RowDefinitions>
+      <Border Grid.ColumnSpan="3" Background="#F5F8F9" BorderBrush="#DBE4E6" BorderThickness="0,1" />
+      <DockPanel Margin="16,0,12,0">
+        <CheckBox x:Name="Auto" Content="{x:Static core:Messages.AutoLabel}"
+          IsChecked="{Binding AutoRender, Mode=TwoWay}" DockPanel.Dock="Right" FontSize="13"
+          VerticalAlignment="Center" VerticalContentAlignment="Center" ToolTip="{Binding RenderHint}" />
+        <TextBlock x:Name="FileLabel" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+          VerticalAlignment="Center" Margin="0,0,10,0" Text="{Binding FileLabel}" ToolTip="{Binding FileHint}" />
+      </DockPanel>
+      <Grid Grid.Row="1" ClipToBounds="True">
+        <ae:TextEditor x:Name="Editor" ShowLineNumbers="True" LineNumbersForeground="#778C95" WordWrap="True"
+          Padding="9,13" VerticalScrollBarVisibility="Auto" FontFamily="Consolas" BorderThickness="0"
+          Foreground="#1B3442" AutomationProperties.Name="{x:Static core:Messages.SourceName}" />
+        <TextBlock x:Name="Hint" Visibility="{Binding IsEmpty, Converter={StaticResource Visible}}"
+          IsHitTestVisible="False" Text="{x:Static core:Messages.EditorHint}" Margin="60,14" Foreground="#698088"
+          TextWrapping="Wrap" />
+      </Grid>
+      <GridSplitter Grid.Column="1" Grid.RowSpan="2" HorizontalAlignment="Stretch" Background="#D9E3E5"
+        ResizeDirection="Columns" ShowsPreview="True" />
+      <DockPanel Grid.Column="2" Margin="9,0">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" x:Name="ZoomTools"
+          IsEnabled="{Binding HasPreview}">
+          <Button Style="{StaticResource Symbol}" Click="ZoomOut" Content="−"
+            ToolTip="{x:Static core:Messages.ZoomOut}" />
+          <TextBlock x:Name="Percent" Width="48" TextAlignment="Center" VerticalAlignment="Center" FontSize="13"
+            Text="100%" />
+          <Button Style="{StaticResource Symbol}" Click="ZoomIn" Content="+"
+            ToolTip="{x:Static core:Messages.ZoomIn}" />
+          <Button Style="{StaticResource Tool}" Click="FitWidth" Content="{x:Static core:Messages.WidthLabel}"
+            ToolTip="{x:Static core:Messages.FitWidth}" />
+          <Button Style="{StaticResource Tool}" Click="FitPage" Content="{x:Static core:Messages.FitLabel}"
+            ToolTip="{x:Static core:Messages.FitPage}" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal">
+          <Button x:Name="Prev" Style="{StaticResource Symbol}" Command="{Binding Previous}" Content="‹"
+            ToolTip="{x:Static core:Messages.PreviousPage}" />
+          <TextBlock x:Name="PageLabel" VerticalAlignment="Center" TextAlignment="Center" FontSize="13" MinWidth="59"
+            FontWeight="SemiBold" Text="{Binding PageLabel}" />
+          <Button x:Name="Next" Style="{StaticResource Symbol}" Command="{Binding Next}" Content="›"
+            ToolTip="{x:Static core:Messages.NextPage}" />
+        </StackPanel>
+      </DockPanel>
+      <Grid Grid.Column="2" Grid.Row="1" Background="#E6ECEF">
+        <StackPanel x:Name="Empty" Visibility="{Binding NoPreview, Converter={StaticResource Visible}}"
+          HorizontalAlignment="Center" VerticalAlignment="Center">
+          <Path Data="M0,0 H29 L42,13 V55 H0 Z M29,0 V13 H42 M10,23 H32 M10,31 H32 M10,39 H24" Stroke="#719098"
+            StrokeThickness="2" StrokeLineJoin="Round" HorizontalAlignment="Center" />
+          <TextBlock Text="{x:Static core:Messages.PreviewTitle}" HorizontalAlignment="Center" FontSize="18"
+            FontWeight="SemiBold" Margin="0,16,0,6" />
+          <TextBlock Text="{x:Static core:Messages.PreviewHint}" Foreground="#4D676E" HorizontalAlignment="Center" />
+        </StackPanel>
+        <ScrollViewer x:Name="Viewer" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+          SizeChanged="SizePreview" PreviewMouseWheel="Wheel" Background="Transparent">
+          <Border x:Name="Sheet" Visibility="{Binding HasPreview, Converter={StaticResource Visible}}"
+            HorizontalAlignment="Center" VerticalAlignment="Top" Margin="16" BorderThickness="1"
+            BorderBrush="#C1CDD2" Background="White">
+            <Image x:Name="PageImage" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+          </Border>
+        </ScrollViewer>
+        <Border x:Name="Stale" Visibility="{Binding ShowStale, Converter={StaticResource Visible}}"
+          HorizontalAlignment="Center" VerticalAlignment="Top" Background="#FFEFCE" Padding="12,5" CornerRadius="5"
+          Margin="0,8,0,0">
+          <TextBlock Text="{x:Static core:Messages.PreviousPreview}" Foreground="#75480D" FontSize="13"
+            FontWeight="SemiBold" />
+        </Border>
+      </Grid>
+    </Grid>
+    <Border Grid.Row="3" BorderBrush="#CFDDE1" BorderThickness="0,1,0,0" Padding="17,0">
+      <DockPanel>
+        <Button x:Name="Details" Visibility="{Binding HasLog, Converter={StaticResource Visible}}"
+          DockPanel.Dock="Right" Content="{x:Static core:Messages.ViewLog}" Style="{StaticResource Tool}"
+          Command="{Binding ShowLog}" />
+        <Button x:Name="Drafts" DockPanel.Dock="Right" Content="{x:Static core:Messages.DraftsLabel}"
+          Style="{StaticResource Tool}" Command="{Binding OpenDraft}" ToolTip="{Binding DraftHelp}" />
+        <TextBlock x:Name="DraftStatus" DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="12"
+          Margin="8,0,6,0" Text="{Binding DraftStatus}" ToolTip="{Binding DraftHint}">
+          <TextBlock.Style>
+            <Style TargetType="TextBlock">
+              <Setter Property="Foreground" Value="#48656C" />
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding DraftFailed}" Value="True">
+                  <Setter Property="Foreground" Value="Firebrick" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </TextBlock.Style>
+        </TextBlock>
+        <Ellipse x:Name="Dot" Width="8" Height="8" Margin="0,0,8,0">
+          <Ellipse.Style>
+            <Style TargetType="Ellipse">
+              <Setter Property="Fill" Value="#037767" />
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding IsIdle}" Value="False">
+                  <Setter Property="Fill" Value="DarkOrange" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding HasError}" Value="True">
+                  <Setter Property="Fill" Value="Firebrick" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </Ellipse.Style>
+        </Ellipse>
+        <TextBlock x:Name="Status" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+          Text="{Binding Status}" ToolTip="{Binding Status}" />
+      </DockPanel>
+    </Border>
+  </Grid>
+</Window>

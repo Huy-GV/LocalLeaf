@@ -1,0 +1,63 @@
+# TeX Desk 1.0
+
+TeX Desk is a Windows desktop editor and PDF previewer built with C# and WPF on .NET 10. It runs Tectonic and Poppler locally. The application does not use a web server, remote PDF renderer or account.
+
+## Working with the editor
+
+1. Open **TexDesk.exe** in the release folder. Keep the folder together in a writable location.
+2. Paste LaTeX on the left, drop a .tex file, or choose **Open .tex**. Open the main file of a multi-file project to resolve relative inputs in its directory. Pasted standalone text in an untitled document has no project folder.
+3. Opening a file starts its preview immediately when **Auto-render** is enabled. Typing, pasting or undoing restarts a 3.5-second delay. Returning to the exact source and project folder of the current preview reuses that PDF. Press **Ctrl+Enter** or **Render** for an immediate rebuild, including after changes to external inputs or images. Press **Esc** to cancel a build.
+4. Preview the pages on the right. Drag the centre divider, use the page arrows, select **Width** or **Fit**, or zoom using **+**, **−**, or **Ctrl+mouse wheel** over the preview. Ctrl+0 restores fit to width.
+5. **Save PDF** (Ctrl+S) exports the full previewed document without recompiling it. **Save source** (Ctrl+Shift+S) separately writes a UTF-8 .tex file.
+
+## Resume your last session
+
+Open TeX Desk normally to continue where you left off. It restores the editor text, including incomplete LaTeX, the caret position, the project folder when available and the auto-render setting. When auto-render is on, a fresh preview follows. The app can restore your edits even if the original file was moved or deleted. Launching with an explicit .tex file takes priority.
+
+TeX Desk writes one rolling, unencrypted recovery file at **%LOCALAPPDATA%\TexDesk\Drafts\latest.json**. It updates after 3.5 seconds without a text change and immediately on normal close, independently of compilation. Normal close never asks you to save. The recovery copy is separate from the original source and PDF. A crash or forced termination can lose changes made since the last automatic save. Closing an empty editor replaces the previous text with an empty session. If a write fails on close, the app asks before discarding changes.
+
+Opening another document replaces this recovery copy. When switching away from unsaved edits, choose **Yes** to save them separately, **No** to replace them, or **Cancel** to stay in the editor. Use **Save source** for anything you need to retain separately.
+
+On the first launch after upgrading, if there is no session file, TeX Desk can recover the newest timestamped draft written by the previous version. This older draft opens as untitled with auto-render off. **Drafts** still lets you browse old .tex copies. The new version leaves those files untouched.
+
+## Highlighting and navigation
+
+AvalonEdit runs inside the editor. LaTeX rules are embedded in the executable. Structural commands appear in purple, other commands in blue, options in teal, mathematics in pink and comments in muted green. The left margin shows line numbers and fold controls for multi-line environments. Folding only changes the display. An error with a main-source line number highlights that line until the next edit. Links and email addresses in the editor have no click actions.
+
+## Offline operation
+
+Keep the release folder on a local drive. TeX Desk requires no network connection. It passes a local directory bundle and the --only-cached and --untrusted options to Tectonic on every run. Missing resources cause a local error. The editor has no download mode. Poppler renders the generated PDF locally.
+
+**Packages → Check offline** runs generated examples at 10, 11 and 12 pt. Additional package names can be checked with a comma-separated list. The checks cover article, Roboto, geometry, titlesec, xcolor, enumitem, iftex, hyperref and common maths fonts. A check does not install anything. See **View log** if your project uses resources absent from the bundle.
+
+To add packages, prepare a compatible Tectonic directory bundle separately and copy it into **release/bundle** while the editor is closed. Keep a backup of the existing folder. A directory bundle contains its SHA256SUM marker and the support files at the top level. You can prepare a larger bundle on a connected machine with a separate Tectonic installation using generic examples, without transferring the private project. If the data was prepared using Tectonic's v33 cache, take the populated folder under packages/bundles/data named with a 64-character digest and put that digest in a plain ASCII file named SHA256SUM in the copy. Use a matching version of Tectonic.
+
+Use trusted files and keep the source, included files and drafts on local, non-synced storage. The app does not control operating-system sync, mapped drives or other programs. Offline compilation is not a security sandbox. XeTeX layout can differ from pdfLaTeX. The main input is passed via standard input and appears as texput.tex in compiler messages.
+
+## Configuration and code layout
+
+Change **release/settings.json** and restart the app to adjust the editor, delay, zoom range, preview size and compiler limits. The default idle delay is 3500 ms. A restored session keeps its own AutoRender preference. The app validates settings at startup. Use **app/settings.json** for the defaults included in new builds.
+
+The solution has two application projects.
+
+- **app** contains WPF views, dialogs, keyboard and mouse handling, AvalonEdit and bitmap display. App.xaml.cs constructs the services and injects them into the editor view model. MainWindow binds to its properties and commands.
+- **core** targets .NET 10 without WPF. Editing contains the view model, commands and dialog contract. Storage handles atomic file writes and session recovery. Rendering runs Tectonic and Poppler and returns a PDF and PNG bytes.
+
+Edit **core/Messages.resx** for interface text and messages, **app/Resources/LaTeX.xshd** for syntax colours and rules, and **core/Configuration/PackageCheck.tex** for the offline test document. Rebuild after changing these embedded resources. Compiler restrictions remain in code.
+
+## Building from source on Windows x64
+
+Open TexDesk.slnx with the .NET 10 SDK installed. The framework-dependent release requires the .NET 10 Desktop Runtime. The source archive includes the pinned AvalonEdit 6.3.1.120 NuGet package in vendor, a local-only NuGet.Config, lock files and the MIT notices. The separate Tectonic and Poppler executables and the TeX resource bundle are excluded. To rebuild on this machine, copy those runtime components from the existing release folder.
+
+1. Run `dotnet restore checks/Checks.csproj --configfile NuGet.Config --locked-mode` from the extracted source root. Run `dotnet build TexDesk.slnx -c Release --no-restore` to compile all projects and enforce the style checks. Then run `dotnet publish app/TexDesk.csproj --no-restore -c Release -o release --self-contained false`.
+2. Keep AvalonEdit-LICENSE.txt and LICENSE.txt beside the application. Place tectonic.exe and the prepared bundle directory under release. Use a writable local folder for the generated packages cache.
+3. Place Poppler's pdfinfo.exe, pdftoppm.exe and required runtime DLLs under release/poppler.
+4. Run `dotnet run --project checks/Checks.csproj --no-restore -c Release -- release tests/Fixtures/Article.tex` to exercise editing, highlighting, folding, autosave, preview, error handling, package checks and export. The checks write screenshots to the current directory.
+
+Append `--core-only` to the checks command to test silent close, cancellation and recovery without installing the external tools. The checks use temporary drafts and leave your real session alone.
+
+## Code style
+
+The SDK analyzers use **.editorconfig** and **Directory.Build.props**. A build fails on explicit local types where `var` can be inferred, missing control-flow braces, or incorrect brace placement. Run `dotnet format TexDesk.slnx --no-restore` to apply fixes.
+
+The MIT licence in LICENSE.txt covers TeX Desk's own code. AvalonEdit, the separate tools and TeX resources retain their respective licences.

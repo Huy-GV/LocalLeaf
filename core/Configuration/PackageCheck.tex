@@ -1,0 +1,21 @@
+\documentclass[a4paper,@@SIZE@@pt]{article}
+\usepackage[sfdefault]{roboto}
+\usepackage[margin=0.5in]{geometry}
+\usepackage{titlesec,xcolor,enumitem,iftex}
+@@PACKAGES@@
+\usepackage[hidelinks]{hyperref}
+\pagestyle{empty}
+\begin{document}
+{\Huge\bfseries Local typesetting}\par
+\section*{Offline PDF}
+\textbf{Ready} \textit{to} \textbf{\textit{use}}.
+{\small Sample text} {\large Sample text}
+\begin{itemize}[leftmargin=*]
+\item \href{mailto:test@example.com}{Sample link} \textcolor{gray}{with colour}
+\end{itemize}
+Contact $|$ Location \par
+\begin{tabular}{ll}
+\small Role & \small Dates \\
+\end{tabular}
+{\small $\vcenter{\hbox{\tiny$\bullet$}}$ Sample point}
+\end{document}

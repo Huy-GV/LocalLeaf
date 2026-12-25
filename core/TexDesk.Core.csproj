@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Update="Messages.resx">
+      <StronglyTypedLanguage>CSharp</StronglyTypedLanguage>
+      <StronglyTypedClassName>Messages</StronglyTypedClassName>
+      <StronglyTypedNamespace>TexDesk.Core</StronglyTypedNamespace>
+      <StronglyTypedFileName>$(IntermediateOutputPath)Messages.g.cs</StronglyTypedFileName>
+      <PublicClass>true</PublicClass>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Configuration/PackageCheck.tex" LogicalName="PackageCheck.tex" />
+  </ItemGroup>
+</Project>

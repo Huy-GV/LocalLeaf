@@ -1,0 +1,15 @@
+{
+  "IdleDelayMs": 3500,
+  "FoldingDelayMs": 200,
+  "AutoRender": true,
+  "ProcessTimeoutSeconds": 180,
+  "LogCharacterLimit": 2000000,
+  "PreviewPixels": 3000,
+  "MinZoom": 0.2,
+  "MaxZoom": 4.0,
+  "ZoomStep": 1.2,
+  "EditorFontSize": 15,
+  "IndentationSize": 4,
+  "InitialWidth": 1240,
+  "InitialHeight": 840
+}

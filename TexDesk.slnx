@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="app/TexDesk.csproj" />
+  <Project Path="core/TexDesk.Core.csproj" />
+  <Project Path="checks/Checks.csproj" />
+</Solution>

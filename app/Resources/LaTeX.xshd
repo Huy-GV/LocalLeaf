@@ -1,0 +1,21 @@
+<SyntaxDefinition name="LaTeX" extensions=".tex;.sty;.cls" xmlns="http://icsharpcode.net/sharpdevelop/syntaxdefinition/2008">
+  <Color name="Comment" foreground="#577565" fontStyle="italic"/>
+  <Color name="Structure" foreground="#6741A5" fontWeight="bold"/>
+  <Color name="Command" foreground="#155CA2"/>
+  <Color name="Group" foreground="#A34710"/>
+  <Color name="Math" foreground="#A12D65"/>
+  <Color name="Options" foreground="#00766A"/>
+  <RuleSet>
+    <Span color="Comment" begin="%" />
+    <Span color="Comment" multiline="true" begin="\\begin\{verbatim\}" end="\\end\{verbatim\}"/>
+    <Span color="Math" multiline="true" begin="\$\$" end="\$\$"/>
+    <Span color="Math" begin="\$" end="(?&lt;!\\)\$"/>
+    <Span color="Math" multiline="true" begin="\\\[" end="\\\]"/>
+    <Span color="Math" begin="\\\(" end="\\\)"/>
+    <Rule color="Structure">\\(?:begin|end)\{[A-Za-z0-9*@_-]+\}</Rule>
+    <Rule color="Structure">\\(?:documentclass|usepackage|newcommand|renewcommand|chapter|(?:sub)*section|paragraph|title|author|item)\b\*?</Rule>
+    <Rule color="Command">\\(?:[a-zA-Z@]+\*?|.)</Rule>
+    <Rule color="Options">\[[^\]\r\n]*\]</Rule>
+    <Rule color="Group">[{}&amp;#_^~]</Rule>
+  </RuleSet>
+</SyntaxDefinition>

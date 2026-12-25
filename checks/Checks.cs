@@ -1,0 +1,343 @@
+using System.IO;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using ICSharpCode.AvalonEdit;
+using ICSharpCode.AvalonEdit.Folding;
+using TexDesk;
+using TexDesk.Core;
+
+internal static class Checks
+{
+    [STAThread]
+    static int Main(string[] args)
+    {
+        var context = new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher);
+        SynchronizationContext.SetSynchronizationContext(context);
+        var frame = new DispatcherFrame();
+        Exception? error = null;
+        async void Check()
+        {
+            try
+            {
+                await Run(args);
+            }
+            catch (Exception ex)
+            {
+                error = ex;
+            }
+            finally
+            {
+                frame.Continue = false;
+            }
+        }
+
+        Dispatcher.CurrentDispatcher.BeginInvoke(new Action(Check));
+        Dispatcher.PushFrame(frame);
+        if (error != null)
+        {
+            Console.WriteLine(error);
+            if (error is BuildException b)
+            {
+                Console.WriteLine(b.Log);
+            }
+
+            return 1;
+        }
+
+        Console.WriteLine("PASS");
+        return 0;
+    }
+
+    private static async Task Run(string[] args)
+    {
+        var home = Path.GetFullPath(args[0]);
+        var sample = Path.GetFullPath(args[1]);
+        var folder = Directory.CreateTempSubdirectory("DeskChecks-").FullName;
+        try
+        {
+            var settings = DeskSettings.Load(AppContext.BaseDirectory);
+            await SessionChecks.RunAsync(settings, folder);
+            if (args.Contains("--core-only"))
+            {
+                return;
+            }
+
+            var compiler = new Compiler(home, settings);
+            Assert(compiler.Ready, "Run package setup first");
+            var draftFolder = Path.Combine(folder, "drafts");
+            await CheckEditorAsync(home, sample, folder, draftFolder, settings);
+            await CheckRecoveryAsync(home, folder, draftFolder);
+            if (!args.Contains("--session-only"))
+            {
+                await CheckCompilerAsync(compiler, folder, File.ReadAllText(sample));
+            }
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
+
+    private static async Task CheckEditorAsync(string home, string sample, string folder, string draftFolder, DeskSettings settings)
+    {
+        var draft = Path.Combine(draftFolder, "latest.json");
+        string SessionText()
+        {
+            using var json = JsonDocument.Parse(File.ReadAllBytes(draft));
+            return json.RootElement.GetProperty("Text").GetString()!;
+        }
+
+        var w = App.CreateWindow(home, draftFolder);
+        var ui = (Grid)w.Content;
+        T Find<T>(string name) => (T)w.FindName(name);
+        Button Btn(string name) => Find<Button>(name);
+        void Click(Button b)
+        {
+            Assert(b.IsEnabled, b.Name + " disabled");
+            if (b.Command is { } command)
+            {
+                command.Execute(b.CommandParameter);
+            }
+            else
+            {
+                b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            }
+        }
+
+        var editor = Find<TextEditor>("Editor");
+        Assert(editor.SyntaxHighlighting?.Name == "LaTeX" && editor.ShowLineNumbers, "Missing LaTeX highlighting");
+        Assert(!editor.Options.EnableHyperlinks && !editor.Options.EnableEmailHyperlinks, "Link actions enabled");
+        var empty = new Compiler(folder, settings);
+        try
+        {
+            await empty.CompileAsync("test", null, 1, default);
+            throw new Exception("Unexpected network fallback");
+        }
+        catch (InvalidOperationException ex) when (ex.Message.Contains("local TeX bundle"))
+        {
+        }
+
+        var status = Find<TextBlock>("Status");
+        var img = Find<Image>("PageImage");
+        void Layout(int width, int height)
+        {
+            ui.Measure(new Size(width, height));
+            ui.Arrange(new Rect(0, 0, width, height));
+            ui.UpdateLayout();
+        }
+
+        void Snap(string name, int width = 1180, int height = 760)
+        {
+            Layout(width, height);
+            var bmp = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+            bmp.Render(ui);
+            var png = new PngBitmapEncoder();
+            png.Frames.Add(BitmapFrame.Create(bmp));
+            using var stream = File.Create(name + ".png");
+            png.Save(stream);
+        }
+
+        async Task Wait(Func<bool> ready)
+        {
+            var start = DateTime.UtcNow;
+            while (!ready())
+            {
+                if ((DateTime.UtcNow - start).TotalSeconds > 55)
+                {
+                    throw new Exception("Timeout: " + status.Text);
+                }
+
+                await Task.Delay(80);
+            }
+
+            await Task.Delay(100);
+            Console.WriteLine(status.Text);
+        }
+
+        bool Busy() => Btn("RenderButton").Content.ToString() == "Cancel";
+        Layout(1180, 760);
+        w.ViewModel.LoadFile(sample);
+        await Wait(() => !Busy() && !status.Text.Contains("Waiting"));
+        Assert(Btn("Export").IsEnabled && img.Source != null, "Preview failed: " + status.Text);
+        Snap("preview");
+        var zoom = img.Width;
+        var tools = Find<StackPanel>("ZoomTools");
+        Click((Button)tools.Children[2]);
+        Assert(img.Width > zoom, "Zoom in");
+        Click((Button)tools.Children[4]);
+        Assert(img.Height < 680, "Fit page");
+        Snap("fit");
+        Click(Btn("Packages"));
+        Snap("narrow", 830, 485);
+        Click(Btn("Packages"));
+        var good = editor.Text;
+        var manager = editor.TextArea.GetService(typeof(FoldingManager)) as FoldingManager;
+        Assert(manager != null && manager.AllFoldings.Any(), "Missing environment folding");
+        var block = manager!.AllFoldings.First();
+        block.IsFolded = true;
+        Assert(editor.Text == good, "Folding changed LaTeX source");
+        block.IsFolded = false;
+        Console.WriteLine("PASS: embedded syntax, line numbers, folding, disabled links and no-bundle handling");
+        var before = img.Source;
+        var sampleBytes = File.ReadAllBytes(sample);
+        editor.Text = good + "% change";
+        Assert(!Btn("Export").IsEnabled, "Stale preview");
+        editor.Text = good;
+        Assert(Btn("Export").IsEnabled, "Undo should restore current preview");
+        await Task.Delay(settings.IdleDelayMs + 400);
+        Assert(!Busy() && ReferenceEquals(img.Source, before), "Unnecessary re-render on undo");
+        Assert(SessionText() == good, "Undo did not preserve the current text");
+        Console.WriteLine("PASS: undo skipped redundant rendering");
+        editor.Text = good + "% first";
+        await Task.Delay(settings.IdleDelayMs * 3 / 5);
+        editor.Text = good + "% last";
+        await Task.Delay(settings.IdleDelayMs * 3 / 5);
+        Assert(!Busy() && ReferenceEquals(img.Source, before) && SessionText() == good, "Debounce did not restart");
+        await Wait(() => SessionText() == editor.Text);
+        await Wait(() => !Busy() && Btn("Export").IsEnabled);
+        Assert(!ReferenceEquals(img.Source, before), "Missing automatic render");
+        Console.WriteLine("PASS: latest edit rendered and autosaved");
+        Find<CheckBox>("Auto").SetCurrentValue(CheckBox.IsCheckedProperty, false);
+        editor.Text = @"\documentclass[12pt]{article}\badcommand";
+        Assert(!Btn("Export").IsEnabled, "Stale preview export enabled");
+        Click(Btn("RenderButton"));
+        await Wait(() => !Busy());
+        Assert(img.Source != null && !Btn("Export").IsEnabled && Find<Border>("Stale").Visibility == Visibility.Visible, "Failed build hid last preview");
+        await Wait(() => SessionText() == editor.Text);
+        Assert(Directory.GetFiles(draftFolder).Length == 1, "More than one rolling draft");
+        Assert(File.ReadAllBytes(sample).SequenceEqual(sampleBytes), "Original source overwritten");
+        var recovery = App.CreateWindow(home, draftFolder);
+        await Dispatcher.Yield(DispatcherPriority.Background);
+        Assert(((TextEditor)recovery.FindName("Editor")).Text == editor.Text, "Failed compilation not recovered");
+        Assert(((CheckBox)recovery.FindName("Auto")).IsChecked == false, "Auto-render setting lost");
+        Assert(((TextBlock)recovery.FindName("FileLabel")).ToolTip?.ToString() == sample, "Project association lost");
+        recovery.Close();
+        Console.WriteLine("PASS: draft saved after failed manual render, original intact");
+        var doc = good.Replace(@"\end{document}", @"\newpage Second page\end{document}");
+        editor.Text = doc;
+        Click(Btn("RenderButton"));
+        await Wait(() => !Busy());
+        Click(Btn("Next"));
+        await Wait(() => !Busy());
+        Assert(Find<TextBlock>("PageLabel").Text == "2 / 2", "Page count");
+        editor.Text = good;
+        w.Close();
+        Assert(SessionText() == good, "Final edit not saved");
+        var reopen = App.CreateWindow(home, draftFolder);
+        Assert(((TextEditor)reopen.FindName("Editor")).Text == good, "Final edit not restored");
+        reopen.Close();
+    }
+
+    private static async Task CheckRecoveryAsync(string home, string folder, string draftFolder)
+    {
+        var pastedFolder = Path.Combine(folder, "pasted");
+        var scratch = App.CreateWindow(home, pastedFolder);
+        await Dispatcher.Yield(DispatcherPriority.Background);
+        ((CheckBox)scratch.FindName("Auto")).SetCurrentValue(CheckBox.IsCheckedProperty, false);
+        var pasted = (TextEditor)scratch.FindName("Editor");
+        pasted.Text = "Pasted text · Tiếng Việt";
+        var latest = pasted.Text + "\r\n" + @"\invalidcommand{unsaved";
+        pasted.Text = latest;
+        pasted.CaretOffset = 5;
+        scratch.Close();
+        var restored = App.CreateWindow(home, pastedFolder);
+        var restoredEditor = (TextEditor)restored.FindName("Editor");
+        Assert(restoredEditor.Text == latest && restoredEditor.CaretOffset == 5, "Immediate close lost text or caret");
+        restoredEditor.Text = "";
+        restored.Close();
+        var cleared = App.CreateWindow(home, pastedFolder);
+        Assert(((TextEditor)cleared.FindName("Editor")).Text == "", "Cleared session resurrected old text");
+        cleared.Close();
+        Assert(Directory.GetFiles(pastedFolder).Length == 1, "Multiple sessions retained");
+        Console.WriteLine("PASS: untitled Unicode, immediate close, caret and intentional clear");
+        var tempSource = Path.Combine(folder, "moving.tex");
+        File.WriteAllText(tempSource, "opening a file explicitly wins");
+        var opened = App.CreateWindow(home, draftFolder, tempSource);
+        var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        opened.Closed += (_, _) => closed.TrySetResult();
+        var active = (TextEditor)opened.FindName("Editor");
+        Assert(active.Text == File.ReadAllText(tempSource), "Explicit launch did not override session");
+        ((CheckBox)opened.FindName("Auto")).SetCurrentValue(CheckBox.IsCheckedProperty, false);
+        active.Text = latest;
+        opened.Close();
+        await closed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert(opened.ViewModel.IsIdle, "Process still running after close");
+        Assert(File.ReadAllText(tempSource) == "opening a file explicitly wins", "Source overwritten");
+        File.Delete(tempSource);
+        var missing = App.CreateWindow(home, draftFolder);
+        Assert(((TextEditor)missing.FindName("Editor")).Text == latest, "Deleted file prevented recovery");
+        missing.Close();
+        Console.WriteLine("PASS: command-line file, close during render, deleted source, single snapshot");
+        var oldFolder = Directory.CreateDirectory(Path.Combine(folder, "legacy")).FullName;
+        var legacy = Path.Combine(oldFolder, "Untitled - 2026-12-01 10-00-00 - abcde123.tex");
+        File.WriteAllText(legacy, "previous draft");
+        var migrated = App.CreateWindow(home, oldFolder);
+        Assert(((TextEditor)migrated.FindName("Editor")).Text == "previous draft", "Upgrade did not find the old draft");
+        migrated.Close();
+        Assert(File.ReadAllText(legacy) == "previous draft", "Legacy draft changed");
+        Console.WriteLine("PASS: previous draft recovered without modifying the original");
+    }
+
+    private static async Task CheckCompilerAsync(ICompiler compiler, string folder, string good)
+    {
+        await compiler.CheckAsync("", new Progress<string>(Console.WriteLine), default);
+        try
+        {
+            await compiler.CompileAsync(Compiler.Sample("texdesk-missing-test"), null, 1, default);
+            throw new Exception("Missing package test did not fail");
+        }
+        catch (BuildException ex) when (ex.Log.Contains("texdesk-missing-test.sty") && !ex.Log.Contains("downloading", StringComparison.OrdinalIgnoreCase))
+        {
+            Console.WriteLine("PASS: missing dependency fails locally");
+        }
+
+        File.WriteAllText(Path.Combine(folder, "part.tex"), "Local PDF");
+        var input = good.Replace("Included text", @"\input{part.tex}");
+        var preview = await compiler.CompileAsync(input, folder, 1, default);
+        Assert(Directory.GetFiles(folder).Length == 1, "Temporary output in project directory");
+        var output = Path.Combine(folder, "résumé copy.pdf");
+        AtomicFile.Save(output, preview.Pdf, ".pdf");
+        Assert(File.ReadAllBytes(output).SequenceEqual(preview.Pdf), "Wrong saved bytes");
+        using (var locked = File.Open(output, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            try
+            {
+                AtomicFile.Save(output, [0], ".pdf");
+                throw new Exception("Locked file replaced");
+            }
+            catch (IOException)
+            {
+            }
+        }
+
+        Assert(File.ReadAllBytes(output).SequenceEqual(preview.Pdf), "Old PDF changed");
+        try
+        {
+            await compiler.CompileAsync(good, null, 1, new CancellationToken(true));
+            throw new Exception("Cancel failed");
+        }
+        catch (OperationCanceledException)
+        {
+        }
+
+        foreach (var size in new[] { 10, 11, 12 })
+        {
+            var test = Compiler.Sample("", size);
+            Assert(test.Contains(size + "pt"), "Size missing");
+            await compiler.CompileAsync(test, null, 1, default);
+            Console.WriteLine(size + "pt available");
+        }
+    }
+
+    private static void Assert(bool ok, string details)
+    {
+        if (!ok)
+        {
+            throw new Exception(details);
+        }
+    }
+}

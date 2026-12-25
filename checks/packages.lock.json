@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net10.0-windows7.0": {
+      "AvalonEdit": {
+        "type": "Transitive",
+        "resolved": "6.3.1.120",
+        "contentHash": "6ASBKPzAg64BLDlFOJo4Ypr1sA/6hB5+TfHLJaZYUSTE0jgxvKlVqKeo/ISTG9qEMxu604qUu6BGugmJkfdrNw=="
+      },
+      "texdesk": {
+        "type": "Project",
+        "dependencies": {
+          "AvalonEdit": "[6.3.1.120, 6.3.1.120]",
+          "TexDesk.Core": "[1.0.0, )"
+        }
+      },
+      "texdesk.core": {
+        "type": "Project"
+      }
+    }
+  }
+}

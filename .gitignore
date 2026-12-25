@@ -1,0 +1,31 @@
+# .NET and IDE output
+[Bb]in/
+[Oo]bj/
+.vs/
+.idea/
+*.user
+*.suo
+*_wpftmp.csproj
+TestResults/
+
+# Local installation, working files and TeX runtime caches
+/release/
+/work/
+/checks/bundle/
+packages/
+*.zip
+*.previous
+*.tmp
+
+# Documents, recovery files and generated previews
+*.tex
+!/tests/Fixtures/Article.tex
+!/core/Configuration/PackageCheck.tex
+*.log
+*.aux
+*.out
+*.synctex.gz
+*.pdf
+*.png
+latest.json
+Drafts/

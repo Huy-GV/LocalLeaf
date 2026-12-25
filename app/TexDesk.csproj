@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+    <Product>TeX Desk</Product>
+    <Description>Offline LaTeX to PDF</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../core/TexDesk.Core.csproj" />
+    <PackageReference Include="AvalonEdit" Version="[6.3.1.120]" />
+    <EmbeddedResource Include="Resources/LaTeX.xshd" LogicalName="LaTeX.xshd" />
+    <None Update="settings.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
