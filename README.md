@@ -51,7 +51,7 @@ Edit **core/Messages.resx** for messages, **app/Themes** for colours and control
 
 ## Building from source on Windows x64
 
-Open LocalLeaf.slnx with the .NET 10 SDK installed. The framework-dependent release requires the .NET 10 Desktop Runtime. The source archive includes the pinned AvalonEdit 6.3.1.120 NuGet package in vendor, a local-only NuGet.Config, lock files and the MIT notices. The separate Tectonic and Poppler executables and the TeX resource bundle are excluded. To rebuild on this machine, copy those runtime components from the existing release folder.
+Open LocalLeaf.slnx with the .NET 10 SDK installed. The framework-dependent release requires the .NET 10 Desktop Runtime. The Git repository includes the pinned AvalonEdit 6.3.1.120 NuGet package in vendor, a local-only NuGet.Config, lock files and the MIT notices. The separate Tectonic and Poppler executables and the TeX resource bundle stay in the local **release** folder, outside version control.
 
 1. Run `dotnet restore LocalLeaf.slnx --configfile NuGet.Config --locked-mode` from the extracted source root. Run `dotnet build LocalLeaf.slnx -c Release --no-restore` to compile all projects and enforce the style checks.
 2. Place tectonic.exe and the prepared bundle directory under release. Use a writable local folder for the generated packages cache.
