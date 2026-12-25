@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace TexDesk.Core;
+namespace LocalLeaf.Core;
 
 public sealed record DeskSettings
 {

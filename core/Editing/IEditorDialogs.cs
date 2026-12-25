@@ -1,4 +1,4 @@
-namespace TexDesk.Core;
+namespace LocalLeaf.Core;
 
 public enum ReplaceChoice
 {

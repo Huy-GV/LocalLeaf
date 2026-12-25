@@ -3,14 +3,15 @@ using System.IO;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media.Imaging;
-using TexDesk.Core;
+using LocalLeaf.Core;
 
-namespace TexDesk;
+namespace LocalLeaf;
 
 public partial class MainWindow : Window
 {
     private readonly DeskSettings settings;
     private readonly LatexEditor latex;
+    private readonly WindowTheme theme;
     private bool loading;
     private Preview? preview;
     private string? error;
@@ -29,13 +30,15 @@ public partial class MainWindow : Window
         get;
     }
 
-    public MainWindow(EditorViewModel viewModel, DeskSettings settings)
+    public MainWindow(EditorViewModel viewModel, DeskSettings settings,
+        ThemePreferences? preferences = null, Func<bool>? systemIsDark = null)
     {
         this.settings = settings;
         ViewModel = viewModel;
         InitializeComponent();
         DataContext = viewModel;
         latex = new LatexEditor(Editor, settings);
+        theme = new WindowTheme(this, latex, preferences, systemIsDark);
         MaxHeight = SystemParameters.VirtualScreenHeight;
         Width = Math.Min(settings.InitialWidth, SystemParameters.WorkArea.Width);
         Height = Math.Min(settings.InitialHeight, SystemParameters.WorkArea.Height);
@@ -62,6 +65,8 @@ public partial class MainWindow : Window
             Editor.TextArea.Caret.BringCaretToView();
         };
     }
+
+    internal void RefreshSystemTheme() => theme.Refresh();
 
     private void LoadEditor()
     {

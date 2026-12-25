@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace TexDesk.Core;
+namespace LocalLeaf.Core;
 
 public sealed class BuildException(string title, string log) : Exception(title)
 {
@@ -154,7 +154,7 @@ public sealed class Compiler : ICompiler
 
     private sealed class Scratch : IDisposable
     {
-        public string Dir { get; } = Directory.CreateTempSubdirectory("TexDesk-").FullName;
+        public string Dir { get; } = Directory.CreateTempSubdirectory("LocalLeaf-").FullName;
 
         public void Dispose()
         {

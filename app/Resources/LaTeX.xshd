@@ -1,10 +1,10 @@
 <SyntaxDefinition name="LaTeX" extensions=".tex;.sty;.cls" xmlns="http://icsharpcode.net/sharpdevelop/syntaxdefinition/2008">
-  <Color name="Comment" foreground="#577565" fontStyle="italic"/>
-  <Color name="Structure" foreground="#6741A5" fontWeight="bold"/>
-  <Color name="Command" foreground="#155CA2"/>
-  <Color name="Group" foreground="#A34710"/>
-  <Color name="Math" foreground="#A12D65"/>
-  <Color name="Options" foreground="#00766A"/>
+  <Color name="Comment" fontStyle="italic"/>
+  <Color name="Structure" fontWeight="bold"/>
+  <Color name="Command"/>
+  <Color name="Group"/>
+  <Color name="Math"/>
+  <Color name="Options"/>
   <RuleSet>
     <Span color="Comment" begin="%" />
     <Span color="Comment" multiline="true" begin="\\begin\{verbatim\}" end="\\end\{verbatim\}"/>

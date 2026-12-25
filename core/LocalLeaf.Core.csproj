@@ -7,7 +7,7 @@
     <EmbeddedResource Update="Messages.resx">
       <StronglyTypedLanguage>CSharp</StronglyTypedLanguage>
       <StronglyTypedClassName>Messages</StronglyTypedClassName>
-      <StronglyTypedNamespace>TexDesk.Core</StronglyTypedNamespace>
+      <StronglyTypedNamespace>LocalLeaf.Core</StronglyTypedNamespace>
       <StronglyTypedFileName>$(IntermediateOutputPath)Messages.g.cs</StronglyTypedFileName>
       <PublicClass>true</PublicClass>
     </EmbeddedResource>

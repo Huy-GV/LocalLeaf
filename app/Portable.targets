@@ -1,0 +1,30 @@
+<Project>
+  <PropertyGroup>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <!-- The child processes and TeX directory bundle need real paths. -->
+    <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
+    <PublishTrimmed>false</PublishTrimmed>
+    <!-- The offline feed contains AvalonEdit only. Use the installed .NET SDK and Desktop Runtime. -->
+    <EnableSingleFileAnalyzer>false</EnableSingleFileAnalyzer>
+    <EnableRuntimePackDownload>false</EnableRuntimePackDownload>
+    <DisableTransitiveFrameworkReferenceDownloads>true</DisableTransitiveFrameworkReferenceDownloads>
+    <NuGetLockFilePath>$(MSBuildProjectDirectory)/packages.portable.lock.json</NuGetLockFilePath>
+    <PortableTools>$(MSBuildProjectDirectory)/../release</PortableTools>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Content Include="$(PortableTools)/tectonic.exe" Link="tectonic.exe" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="$(PortableTools)/poppler/*.dll;$(PortableTools)/poppler/pdfinfo.exe;$(PortableTools)/poppler/pdftoppm.exe"
+             Link="poppler/%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="$(PortableTools)/bundle/*" Link="bundle/%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../LICENSE.txt;../AvalonEdit-LICENSE.txt" Link="%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
+    <RequiredTool Include="tectonic.exe;poppler/pdfinfo.exe;poppler/pdftoppm.exe;poppler/poppler.dll;bundle/SHA256SUM;bundle/article.cls;bundle/size11.clo" />
+  </ItemGroup>
+
+  <Target Name="ValidatePortableInputs" BeforeTargets="PrepareForPublish">
+    <Error Condition="!Exists('$(PortableTools)/%(RequiredTool.Identity)')"
+           Text="Missing offline release input: $(PortableTools)/%(RequiredTool.Identity)" />
+  </Target>
+</Project>

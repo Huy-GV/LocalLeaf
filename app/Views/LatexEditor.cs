@@ -1,15 +1,17 @@
 using System.Text.RegularExpressions;
+using System.Windows;
 using System.Windows.Media;
 using System.Windows.Threading;
 using System.Xml;
 using ICSharpCode.AvalonEdit;
 using ICSharpCode.AvalonEdit.Document;
 using ICSharpCode.AvalonEdit.Folding;
+using ICSharpCode.AvalonEdit.Highlighting;
 using ICSharpCode.AvalonEdit.Highlighting.Xshd;
 using ICSharpCode.AvalonEdit.Rendering;
-using TexDesk.Core;
+using LocalLeaf.Core;
 
-namespace TexDesk;
+namespace LocalLeaf;
 
 // All highlighting rules are compiled into the app. Documents cannot specify other rules.
 internal sealed class LatexEditor
@@ -46,6 +48,26 @@ internal sealed class LatexEditor
         };
     }
 
+    public void ApplyPalette(ResourceDictionary palette)
+    {
+        SolidColorBrush Brush(string key) => (SolidColorBrush)palette[key];
+        foreach (var color in editor.SyntaxHighlighting.NamedHighlightingColors)
+        {
+            color.Foreground = new SimpleHighlightingBrush(Brush(color.Name).Color);
+        }
+
+        var area = editor.TextArea;
+        area.Caret.CaretBrush = Brush("Ink");
+        area.SelectionBrush = Brush("Selection");
+        area.SelectionBorder = null;
+        area.TextView.CurrentLineBackground = Brush("CurrentLine");
+        area.TextView.CurrentLineBorder = new Pen(Brushes.Transparent, 0);
+        FoldingMargin.SetFoldingMarkerBrush(editor, Brush("Muted"));
+        FoldingMargin.SetFoldingMarkerBackgroundBrush(editor, Brush("Panel"));
+        errors.Background = Brush("ErrorLine");
+        area.TextView.Redraw();
+    }
+
     public void ClearError()
     {
         if (errors.Number == 0)
@@ -73,7 +95,7 @@ internal sealed class LatexEditor
     private sealed class ErrorLine : DocumentColorizingTransformer
     {
         internal int Number;
-        private static readonly Brush Background = new SolidColorBrush(Color.FromRgb(255, 222, 218));
+        internal Brush Background = Brushes.Transparent;
         protected override void ColorizeLine(DocumentLine line)
         {
             if (Number == line.LineNumber && line.Length > 0)

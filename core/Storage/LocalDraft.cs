@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
-namespace TexDesk.Core;
+namespace LocalLeaf.Core;
 
 public sealed record Session(string Text, string? Source, bool Modified, bool AutoRender, int Caret);
 

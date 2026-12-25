@@ -1,0 +1,27 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <SolidColorBrush x:Key="Canvas" Color="#15181D" />
+  <SolidColorBrush x:Key="Panel" Color="#1E2229" />
+  <SolidColorBrush x:Key="Header" Color="#232830" />
+  <SolidColorBrush x:Key="Ink" Color="#E8EEF3" />
+  <SolidColorBrush x:Key="Secondary" Color="#B6C3CF" />
+  <SolidColorBrush x:Key="Muted" Color="#98A8B8" />
+  <SolidColorBrush x:Key="Stroke" Color="#353E49" />
+  <SolidColorBrush x:Key="Accent" Color="#6FE2BD" />
+  <SolidColorBrush x:Key="OnAccent" Color="#06382E" />
+  <SolidColorBrush x:Key="Tint" Color="#153E38" />
+  <SolidColorBrush x:Key="Hover" Color="#333C46" />
+  <SolidColorBrush x:Key="Desk" Color="#11151A" />
+  <SolidColorBrush x:Key="Warning" Color="#544022" />
+  <SolidColorBrush x:Key="WarningInk" Color="#FFDBA0" />
+  <SolidColorBrush x:Key="Error" Color="#FF9499" />
+  <SolidColorBrush x:Key="ErrorLine" Color="#542936" />
+  <SolidColorBrush x:Key="CurrentLine" Color="#223532" />
+  <SolidColorBrush x:Key="Selection" Color="#835692B9" />
+  <SolidColorBrush x:Key="Comment" Color="#91B99D" />
+  <SolidColorBrush x:Key="Structure" Color="#C8A4FA" />
+  <SolidColorBrush x:Key="Command" Color="#8DC4FF" />
+  <SolidColorBrush x:Key="Group" Color="#FFBF86" />
+  <SolidColorBrush x:Key="Math" Color="#FF99BF" />
+  <SolidColorBrush x:Key="Options" Color="#63DDC1" />
+</ResourceDictionary>

@@ -2,3 +2,4 @@
 *.nupkg binary
 *.png binary
 *.pdf binary
+*.ico binary

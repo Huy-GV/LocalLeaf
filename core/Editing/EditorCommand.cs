@@ -1,6 +1,6 @@
 using System.Windows.Input;
 
-namespace TexDesk.Core;
+namespace LocalLeaf.Core;
 
 public sealed class EditorCommand(Action execute, Func<bool> enabled) : ICommand
 {

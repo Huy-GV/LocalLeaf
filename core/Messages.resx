@@ -4,12 +4,12 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
-  <data name="AppTitle" xml:space="preserve"><value>TeX Desk</value></data>
+  <data name="AppTitle" xml:space="preserve"><value>LocalLeaf</value></data>
   <data name="AutoLabel" xml:space="preserve"><value>Auto-render</value></data>
   <data name="BadPackages" xml:space="preserve"><value>Use comma-separated package names, e.g. graphicx, booktabs.</value></data>
   <data name="BadPages" xml:space="preserve"><value>Cannot read the PDF page count.</value></data>
   <data name="BuildFailed" xml:space="preserve"><value>Unable to compile or display the PDF. See the log.</value></data>
-  <data name="BundleHelp" xml:space="preserve"><value>Copy a prepared local bundle beside TexDesk.exe.</value></data>
+  <data name="BundleHelp" xml:space="preserve"><value>Copy a prepared local bundle beside LocalLeaf.exe.</value></data>
   <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="Cancelled" xml:space="preserve"><value>Cancelled.</value></data>
   <data name="CheckExtras" xml:space="preserve"><value>Check additional packages</value></data>
@@ -28,25 +28,25 @@ Choosing No replaces the recovery copy with the new document.</value></data>
   <data name="DraftFilter" xml:space="preserve"><value>LaTeX drafts (*.tex)|*.tex</value></data>
   <data name="DraftHelp" xml:space="preserve"><value>Browse .tex drafts from earlier versions in {0}</value></data>
   <data name="DraftTitle" xml:space="preserve"><value>Open local draft</value></data>
-  <data name="DraftsLabel" xml:space="preserve"><value>Drafts…</value></data>
+  <data name="DraftsLabel" xml:space="preserve"><value>Drafts</value></data>
   <data name="EditorHint" xml:space="preserve"><value>Paste LaTeX here or drop a .tex file</value></data>
   <data name="Empty" xml:space="preserve"><value>Paste LaTeX or open a .tex file.</value></data>
-  <data name="ExportLabel" xml:space="preserve"><value>Save PDF…</value></data>
+  <data name="ExportLabel" xml:space="preserve"><value>Save PDF</value></data>
   <data name="ExportTooltip" xml:space="preserve"><value>Save the current preview (Ctrl+S)</value></data>
-  <data name="FailedStart" xml:space="preserve"><value>Unable to start TeX Desk. {0}</value></data>
+  <data name="FailedStart" xml:space="preserve"><value>Unable to start LocalLeaf. {0}</value></data>
   <data name="FileExtension" xml:space="preserve"><value>Choose a file ending in {0}.</value></data>
   <data name="FitLabel" xml:space="preserve"><value>Fit</value></data>
   <data name="FitPage" xml:space="preserve"><value>Fit page</value></data>
   <data name="FitWidth" xml:space="preserve"><value>Fit width</value></data>
   <data name="InvalidSettings" xml:space="preserve"><value>Check the values in settings.json.</value></data>
   <data name="Loading" xml:space="preserve"><value>Loading page…</value></data>
-  <data name="LogTitle" xml:space="preserve"><value>TeX Desk · Build log</value></data>
+  <data name="LogTitle" xml:space="preserve"><value>LocalLeaf · Build log</value></data>
   <data name="Manual" xml:space="preserve"><value>Press Ctrl+Enter to update the preview.</value></data>
-  <data name="MissingBundleHelp" xml:space="preserve"><value>Copy a prepared bundle folder beside TexDesk.exe. No resources are downloaded.</value></data>
+  <data name="MissingBundleHelp" xml:space="preserve"><value>Copy a prepared bundle folder beside LocalLeaf.exe. No resources are downloaded.</value></data>
   <data name="MissingEditorText" xml:space="preserve"><value>Missing editor text.</value></data>
-  <data name="MissingEngine" xml:space="preserve"><value>Place tectonic.exe beside TexDesk.exe.</value></data>
+  <data name="MissingEngine" xml:space="preserve"><value>Place tectonic.exe beside LocalLeaf.exe.</value></data>
   <data name="MissingFont" xml:space="preserve"><value>Missing font. Check the font name and the installed offline bundle.</value></data>
-  <data name="MissingPoppler" xml:space="preserve"><value>Missing poppler\{0}.exe beside TeX Desk.</value></data>
+  <data name="MissingPoppler" xml:space="preserve"><value>Missing poppler\{0}.exe beside LocalLeaf.</value></data>
   <data name="MissingSize" xml:space="preserve"><value>Missing {0}. Install a local bundle that includes this size.</value></data>
   <data name="Modified" xml:space="preserve"><value>{0}  •</value></data>
   <data name="MultiplePages" xml:space="preserve"><value>Preview ready · {0} pages · Offline</value></data>
@@ -55,7 +55,7 @@ Choosing No replaces the recovery copy with the new document.</value></data>
   <data name="NoPdf" xml:space="preserve"><value>No PDF was produced. Check the build log.</value></data>
   <data name="OldPreview" xml:space="preserve"><value>Previous preview. Render again to save.</value></data>
   <data name="OnePage" xml:space="preserve"><value>Preview ready · 1 page · Offline</value></data>
-  <data name="OpenLabel" xml:space="preserve"><value>Open .tex…</value></data>
+  <data name="OpenLabel" xml:space="preserve"><value>Open</value></data>
   <data name="OpenTooltip" xml:space="preserve"><value>Open LaTeX (Ctrl+O)</value></data>
   <data name="Opening" xml:space="preserve"><value>Ready offline. Press Ctrl+Enter to render.</value></data>
   <data name="PackagesHint" xml:space="preserve"><value>e.g. graphicx, booktabs</value></data>
@@ -76,7 +76,7 @@ Choosing No replaces the recovery copy with the new document.</value></data>
   <data name="Rendering" xml:space="preserve"><value>Rendering offline…</value></data>
   <data name="RestoreFailed" xml:space="preserve"><value>Could not restore the last session. {0}</value></data>
   <data name="SaveFailed" xml:space="preserve"><value>Could not save. Close the destination in other programs or choose another name.</value></data>
-  <data name="SaveSourceLabel" xml:space="preserve"><value>Save source…</value></data>
+  <data name="SaveSourceLabel" xml:space="preserve"><value>Save source</value></data>
   <data name="SaveSourceTooltip" xml:space="preserve"><value>Save LaTeX as (Ctrl+Shift+S)</value></data>
   <data name="SavedAt" xml:space="preserve"><value>Session saved {0:HH:mm}</value></data>
   <data name="SavedSession" xml:space="preserve"><value>Session saved</value></data>
@@ -94,4 +94,9 @@ Choosing No replaces the recovery copy with the new document.</value></data>
   <data name="WidthLabel" xml:space="preserve"><value>Width</value></data>
   <data name="ZoomIn" xml:space="preserve"><value>Zoom in</value></data>
   <data name="ZoomOut" xml:space="preserve"><value>Zoom out</value></data>
+  <data name="Appearance" xml:space="preserve"><value>Appearance</value></data>
+  <data name="ThemeSystem" xml:space="preserve"><value>System</value></data>
+  <data name="ThemeLight" xml:space="preserve"><value>Light</value></data>
+  <data name="ThemeDark" xml:space="preserve"><value>Dark</value></data>
+  <data name="ThemeError" xml:space="preserve"><value>Could not save the appearance setting. {0}</value></data>
 </root>

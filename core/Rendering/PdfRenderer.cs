@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace TexDesk.Core;
+namespace LocalLeaf.Core;
 
 internal sealed class PdfRenderer(string home, DeskSettings settings, ProcessRunner runner)
 {

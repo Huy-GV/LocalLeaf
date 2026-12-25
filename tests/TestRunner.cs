@@ -7,14 +7,16 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using ICSharpCode.AvalonEdit;
 using ICSharpCode.AvalonEdit.Folding;
-using TexDesk;
-using TexDesk.Core;
+using LocalLeaf;
+using LocalLeaf.Core;
 
 internal static class TestRunner
 {
     [STAThread]
     static int Main(string[] args)
     {
+        var application = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        application.InitializeComponent();
         var context = new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher);
         SynchronizationContext.SetSynchronizationContext(context);
         var frame = new DispatcherFrame();
@@ -68,6 +70,7 @@ internal static class TestRunner
             }
 
             await SessionTests.CheckWindowAsync(settings, folder);
+            await ThemeTests.RunAsync(settings, folder);
             if (args.Contains("--ui-only"))
             {
                 return;
@@ -161,7 +164,12 @@ internal static class TestRunner
         await Dispatcher.Yield(DispatcherPriority.Background);
         await Wait(() => !Busy() && status.Text != Messages.Waiting);
         Assert(Btn("Export").IsEnabled && img.Source != null, "Preview failed: " + status.Text);
+        await WpfUi.SelectAsync(w, Appearance.Light);
         Snap("preview");
+        await WpfUi.SelectAsync(w, Appearance.Dark);
+        Snap("dark");
+        await WpfUi.SelectAsync(w, Appearance.System);
+        Assert(editor.Text == File.ReadAllText(sample), "Theme switch modified the document");
         var zoom = img.Width;
         var tools = Find<StackPanel>("ZoomTools");
         await WpfUi.ClickAsync((Button)tools.Children[2]);
@@ -171,6 +179,7 @@ internal static class TestRunner
         Snap("fit");
         await WpfUi.ClickAsync(Btn("Packages"));
         Snap("narrow", 830, 485);
+        Assert(Btn("SaveTex").ActualWidth > 0 && Btn("Export").ActualWidth > 0, "Toolbar clipped");
         await WpfUi.ClickAsync(Btn("Packages"));
         var good = editor.Text;
         var manager = editor.TextArea.GetService(typeof(FoldingManager)) as FoldingManager;

@@ -1,14 +1,30 @@
 using System.IO;
 using System.Windows;
-using TexDesk.Core;
+using LocalLeaf.Core;
 
-namespace TexDesk;
+namespace LocalLeaf;
 
 public partial class App : Application
 {
-    protected override void OnStartup(StartupEventArgs e)
+    protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        if (e.Args is ["--verify"])
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            try
+            {
+                Shutdown(await ReleaseCheck.RunAsync());
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine(ex);
+                Shutdown(1);
+            }
+
+            return;
+        }
+
         try
         {
             var window = CreateWindow(AppContext.BaseDirectory, startupFile: e.Args.FirstOrDefault());
@@ -29,7 +45,10 @@ public partial class App : Application
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TexDesk", "Drafts");
         var dialogs = new DesktopDialogs();
         var viewModel = new EditorViewModel(new Compiler(home, settings), new LocalDraft(folder), dialogs, settings);
-        var window = new MainWindow(viewModel, settings);
+        var userFolder = draftFolder == null
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LocalLeaf")
+            : Path.Combine(draftFolder, "preferences");
+        var window = new MainWindow(viewModel, settings, new ThemePreferences(userFolder));
         dialogs.Owner = window;
         viewModel.Initialize(startupFile);
         return window;

@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace TexDesk.Core;
+namespace LocalLeaf.Core;
 
 internal sealed class ProcessRunner(DeskSettings settings)
 {

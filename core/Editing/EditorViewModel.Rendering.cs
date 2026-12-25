@@ -1,4 +1,4 @@
-namespace TexDesk.Core;
+namespace LocalLeaf.Core;
 
 public sealed partial class EditorViewModel
 {

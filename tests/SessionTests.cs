@@ -3,8 +3,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using ICSharpCode.AvalonEdit;
-using TexDesk;
-using TexDesk.Core;
+using LocalLeaf;
+using LocalLeaf.Core;
 
 internal static class SessionTests
 {

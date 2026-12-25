@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Text;
 
-namespace TexDesk.Core;
+namespace LocalLeaf.Core;
 
 public sealed partial class EditorViewModel : INotifyPropertyChanged
 {

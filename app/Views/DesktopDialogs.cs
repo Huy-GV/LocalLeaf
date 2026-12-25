@@ -3,9 +3,9 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using Microsoft.Win32;
-using TexDesk.Core;
+using LocalLeaf.Core;
 
-namespace TexDesk;
+namespace LocalLeaf;
 
 internal sealed class DesktopDialogs : IEditorDialogs
 {
@@ -62,6 +62,9 @@ internal sealed class DesktopDialogs : IEditorDialogs
         var window = new Window
         {
             Owner = Owner,
+#pragma warning disable WPF0001
+            ThemeMode = Owner?.ThemeMode ?? ThemeMode.System,
+#pragma warning restore WPF0001
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Title = Messages.LogTitle,
             Width = 740,

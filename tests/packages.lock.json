@@ -7,14 +7,14 @@
         "resolved": "6.3.1.120",
         "contentHash": "6ASBKPzAg64BLDlFOJo4Ypr1sA/6hB5+TfHLJaZYUSTE0jgxvKlVqKeo/ISTG9qEMxu604qUu6BGugmJkfdrNw=="
       },
-      "texdesk": {
+      "localleaf": {
         "type": "Project",
         "dependencies": {
           "AvalonEdit": "[6.3.1.120, 6.3.1.120]",
-          "TexDesk.Core": "[1.0.0, )"
+          "LocalLeaf.Core": "[1.0.0, )"
         }
       },
-      "texdesk.core": {
+      "localleaf.core": {
         "type": "Project"
       }
     }
