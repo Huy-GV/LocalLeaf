@@ -11,6 +11,7 @@ TestResults/
 # Local installation, working files and TeX runtime caches
 /release/
 /dist/
+/LocalLeaf.lnk
 /.scratch/
 packages/
 *.zip

@@ -65,7 +65,7 @@ internal static class SessionTests
         var window = await OpenAsync();
         var editor = (TextEditor)window.FindName("Editor");
         var render = (Button)window.FindName("RenderButton");
-        var automatic = (CheckBox)window.FindName("Auto");
+        var selector = (ComboBox)window.FindName("RenderDelay");
         var packages = (Button)window.FindName("Packages");
         var setup = (Border)window.FindName("Setup");
         await WpfUi.ClickAsync(packages);
@@ -80,12 +80,14 @@ internal static class SessionTests
             throw new Exception("Packages did not close the settings panel.");
         }
 
-        await WpfUi.ToggleAsync(automatic);
-        var expected = !settings.AutoRender;
-        if (automatic.IsChecked != expected)
+        var options = selector.Items.Cast<RenderDelay>().Select(option => option.Seconds);
+        if (!options.SequenceEqual([0, 1, 2, 3, 4, 5, RenderDelay.None]))
         {
-            throw new Exception("The Auto-render checkbox did not toggle.");
+            throw new Exception("Unexpected render delay choices.");
         }
+
+        const int expected = 5;
+        await WpfUi.SelectDelayAsync(selector, expected);
 
         const string text = @"\unfinished{Tiếng Việt";
         editor.TextArea.PerformTextInput(text);
@@ -103,9 +105,9 @@ internal static class SessionTests
         var restored = await OpenAsync();
         var recovered = (TextEditor)restored.FindName("Editor");
         if (recovered.Text != text || recovered.CaretOffset != 5 ||
-            ((CheckBox)restored.FindName("Auto")).IsChecked != expected)
+            !Equals(((ComboBox)restored.FindName("RenderDelay")).SelectedValue, expected))
         {
-            throw new Exception("Reopening the window lost text, caret or the checkbox setting.");
+            throw new Exception("Reopening the window lost text, caret or the delay.");
         }
 
         restored.Close();
@@ -114,7 +116,7 @@ internal static class SessionTests
             throw new Exception("Closing should cancel the active render without a prompt.");
         }
 
-        Console.WriteLine("PASS: WPF buttons, checkbox, text input and prompt-free close and reopen");
+        Console.WriteLine("PASS: WPF buttons, delay selector, text input and prompt-free close and reopen");
     }
 
     private sealed class TestDialogs : IEditorDialogs

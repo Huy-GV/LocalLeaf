@@ -1,12 +1,12 @@
-# LocalLeaf 1.1
+# LocalLeaf 1.2
 
 LocalLeaf is a Windows desktop editor and PDF previewer built with C# and WPF on .NET 10. It runs Tectonic and Poppler locally. The application does not use a web server, remote PDF renderer or account.
 
 ## Working with the editor
 
-1. Open **dist/LocalLeaf.exe** on Windows x64 with the .NET 10 Desktop Runtime installed. Keep it in a stable location, right-click the executable and choose **Pin to Start**.
-2. Paste LaTeX on the left, drop a .tex file, or choose **Open .tex**. Open the main file of a multi-file project to resolve relative inputs in its directory. Pasted standalone text in an untitled document has no project folder.
-3. Opening a file starts its preview immediately when **Auto-render** is enabled. Typing, pasting or undoing restarts a 3.5-second delay. Returning to the exact source and project folder of the current preview reuses that PDF. Press **Ctrl+Enter** or **Render** for an immediate rebuild, including after changes to external inputs or images. Press **Esc** to cancel a build.
+1. Open **dist/LocalLeaf.exe** on Windows x64 with the .NET 10 Desktop Runtime installed. Keep a shortcut pointing to **dist/LocalLeaf.exe**. Publishing an update replaces the executable at that path. For a Start menu entry, copy the shortcut into **shell:programs** once.
+2. Paste LaTeX on the left, drop a .tex file, or choose **Open**. Open the main file of a multi-file project to resolve relative inputs in its directory. Pasted standalone text in an untitled document has no project folder.
+3. Choose **Immediate**, **1s**, **2s**, **3s**, **4s**, **5s** or **None** from **Auto-render**. The default is **3s**. Each edit restarts the delay. Opening a file renders it immediately unless you selected **None**, which waits for a manual render. Autosave stays on in every mode. Returning to the exact source and project folder of the current preview reuses that PDF. Press **Ctrl+Enter** or **Render** for an immediate rebuild, including after changes to external inputs or images. Press **Esc** to cancel a build.
 4. Preview the pages on the right. Drag the centre divider, use the page arrows, select **Width** or **Fit**, or zoom using **+**, **−**, or **Ctrl+mouse wheel** over the preview. Ctrl+0 restores fit to width.
 5. **Save PDF** (Ctrl+S) exports the full previewed document without recompiling it. **Save source** (Ctrl+Shift+S) separately writes a UTF-8 .tex file.
 
@@ -16,7 +16,7 @@ The three buttons on the toolbar select **System** (monitor), **Light** (sun) an
 
 ## Resume your last session
 
-Open LocalLeaf normally to continue where you left off. It restores the editor text, including incomplete LaTeX, the caret position, the project folder when available and the auto-render setting. When auto-render is on, a fresh preview follows. The app can restore your edits even if the original file was moved or deleted. Launching with an explicit .tex file takes priority.
+Open LocalLeaf normally to continue where you left off. It restores the editor text, including incomplete LaTeX, the caret position, the project folder when available and the selected render delay. When auto-render is on, a fresh preview follows. The app can restore your edits even if the original file was moved or deleted. Launching with an explicit .tex file takes priority.
 
 LocalLeaf writes one rolling, unencrypted recovery file at **%LOCALAPPDATA%\TexDesk\Drafts\latest.json**. The previous TeX Desk path is retained so existing drafts reopen automatically. It updates after 3.5 seconds without a text change and immediately on normal close, independently of compilation. Normal close never asks you to save. The recovery copy is separate from the original source and PDF. A crash or forced termination can lose changes made since the last automatic save. Closing an empty editor replaces the previous text with an empty session. If a write fails on close, the app asks before discarding changes.
 
@@ -40,7 +40,7 @@ Use trusted files and keep the source, included files and drafts on local, non-s
 
 ## Configuration and code layout
 
-Change **app/settings.json** and republish to adjust the editor, delay, zoom range, preview size and compiler limits. The default idle delay is 3500 ms. A restored session keeps its own AutoRender preference. The app validates settings at startup.
+Change **app/settings.json** and republish to adjust the editor, delay, zoom range, preview size and compiler limits. The default render delay is controlled by RenderDelaySeconds (-1 for manual, 0 for immediate, or 1 through 5). AutosaveDelayMs defaults to 3500. Existing sessions with automatic rendering disabled reopen with None. The app validates settings at startup.
 
 The solution has two application projects.
 
@@ -62,7 +62,7 @@ Open LocalLeaf.slnx with the .NET 10 SDK installed. The framework-dependent rele
 
 Run these commands from the solution directory on Windows.
 
-- `dotnet test` runs the fast session and WPF tests. They exercise the actual editor, controls, system and manual themes, window close and reopen. A controllable compiler keeps a render in progress during close. No TeX bundle or interactive desktop input is needed.
+- `dotnet test` runs the fast session and WPF tests. They exercise the actual editor, controls, render delays, independent autosave, system and manual themes, window close and reopen. A controllable compiler keeps a render in progress during close. No TeX bundle or interactive desktop input is needed.
 - `dotnet test -p:FullSuite=true` also runs the real offline Tectonic and Poppler tools in **release**. It checks the test article, preview layout, zoom, folding, undo, delayed rendering, autosave, recovery, pagination, missing packages and PDF export.
 
 **tests/LocalLeaf.Tests.csproj** launches an in-process WPF test executable on an STA thread. WPF automation peers invoke controls through their normal bindings. The executable exits with a failure code if an assertion fails. The suite runs as a single command without a NuGet test adapter, so individual cases do not appear in Test Explorer.

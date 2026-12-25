@@ -71,6 +71,7 @@ internal static class TestRunner
 
             await SessionTests.CheckWindowAsync(settings, folder);
             await ThemeTests.RunAsync(settings, folder);
+            await RenderDelayTests.RunAsync(settings, folder);
             if (args.Contains("--ui-only"))
             {
                 return;
@@ -80,7 +81,7 @@ internal static class TestRunner
             Assert(compiler.Ready, "Run package setup first");
             var draftFolder = Path.Combine(folder, "drafts");
             await CheckEditorAsync(home, sample, folder, draftFolder, settings);
-            await CheckRecoveryAsync(home, folder, draftFolder);
+            await CheckRecoveryAsync(home, folder);
             if (!args.Contains("--session-only"))
             {
                 await CheckCompilerAsync(compiler, folder, File.ReadAllText(sample));
@@ -196,20 +197,20 @@ internal static class TestRunner
         Assert(!Btn("Export").IsEnabled, "Stale preview");
         Assert(editor.Undo() && editor.Text == good, "Editor undo did not restore the source");
         Assert(Btn("Export").IsEnabled, "Undo should restore current preview");
-        await Task.Delay(settings.IdleDelayMs + 400);
+        await Task.Delay(Math.Max(settings.AutosaveDelayMs, settings.RenderDelaySeconds * 1000) + 400);
         Assert(!Busy() && ReferenceEquals(img.Source, before), "Unnecessary re-render on undo");
         Assert(SessionText() == good, "Undo did not preserve the current text");
         Console.WriteLine("PASS: undo skipped redundant rendering");
         editor.Text = good + "% first";
-        await Task.Delay(settings.IdleDelayMs * 3 / 5);
+        await Task.Delay(settings.RenderDelaySeconds * 600);
         editor.Text = good + "% last";
-        await Task.Delay(settings.IdleDelayMs * 3 / 5);
+        await Task.Delay(settings.RenderDelaySeconds * 600);
         Assert(!Busy() && ReferenceEquals(img.Source, before) && SessionText() == good, "Debounce did not restart");
         await Wait(() => SessionText() == editor.Text);
         await Wait(() => !Busy() && Btn("Export").IsEnabled);
         Assert(!ReferenceEquals(img.Source, before), "Missing automatic render");
         Console.WriteLine("PASS: latest edit rendered and autosaved");
-        await WpfUi.ToggleAsync(Find<CheckBox>("Auto"));
+        await WpfUi.SelectDelayAsync(Find<ComboBox>("RenderDelay"), RenderDelay.None);
         editor.Text = @"\documentclass[12pt]{article}\badcommand";
         Assert(!Btn("Export").IsEnabled, "Stale preview export enabled");
         await WpfUi.ClickAsync(Btn("RenderButton"));
@@ -221,7 +222,7 @@ internal static class TestRunner
         var recovery = App.CreateWindow(home, draftFolder);
         await Dispatcher.Yield(DispatcherPriority.Background);
         Assert(((TextEditor)recovery.FindName("Editor")).Text == editor.Text, "Failed compilation not recovered");
-        Assert(((CheckBox)recovery.FindName("Auto")).IsChecked == false, "Auto-render setting lost");
+        Assert(Equals(((ComboBox)recovery.FindName("RenderDelay")).SelectedValue, RenderDelay.None), "Manual setting lost");
         Assert(((TextBlock)recovery.FindName("FileLabel")).ToolTip?.ToString() == sample, "Project association lost");
         recovery.Close();
         Console.WriteLine("PASS: draft saved after failed manual render, original intact");
@@ -240,12 +241,12 @@ internal static class TestRunner
         reopen.Close();
     }
 
-    private static async Task CheckRecoveryAsync(string home, string folder, string draftFolder)
+    private static async Task CheckRecoveryAsync(string home, string folder)
     {
         var pastedFolder = Path.Combine(folder, "pasted");
         var scratch = App.CreateWindow(home, pastedFolder);
         await Dispatcher.Yield(DispatcherPriority.Background);
-        await WpfUi.ToggleAsync((CheckBox)scratch.FindName("Auto"));
+        await WpfUi.SelectDelayAsync((ComboBox)scratch.FindName("RenderDelay"), RenderDelay.None);
         var pasted = (TextEditor)scratch.FindName("Editor");
         pasted.Text = "Pasted text · Tiếng Việt";
         var latest = pasted.Text + "\r\n" + @"\invalidcommand{unsaved";
@@ -264,19 +265,20 @@ internal static class TestRunner
         Console.WriteLine("PASS: untitled Unicode, immediate close, caret and intentional clear");
         var tempSource = Path.Combine(folder, "moving.tex");
         File.WriteAllText(tempSource, "opening a file explicitly wins");
-        var opened = App.CreateWindow(home, draftFolder, tempSource);
+        var opened = App.CreateWindow(home, Path.Combine(folder, "explicit"), tempSource);
         var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         opened.Closed += (_, _) => closed.TrySetResult();
         var active = (TextEditor)opened.FindName("Editor");
         Assert(active.Text == File.ReadAllText(tempSource), "Explicit launch did not override session");
-        await WpfUi.ToggleAsync((CheckBox)opened.FindName("Auto"));
+        await Dispatcher.Yield(DispatcherPriority.Background);
+        await WpfUi.SelectDelayAsync((ComboBox)opened.FindName("RenderDelay"), RenderDelay.None);
         active.Text = latest;
         opened.Close();
         await closed.Task.WaitAsync(TimeSpan.FromSeconds(10));
         Assert(opened.ViewModel.IsIdle, "Process still running after close");
         Assert(File.ReadAllText(tempSource) == "opening a file explicitly wins", "Source overwritten");
         File.Delete(tempSource);
-        var missing = App.CreateWindow(home, draftFolder);
+        var missing = App.CreateWindow(home, Path.Combine(folder, "explicit"));
         Assert(((TextEditor)missing.FindName("Editor")).Text == latest, "Deleted file prevented recovery");
         missing.Close();
         Console.WriteLine("PASS: command-line file, close during render, deleted source, single snapshot");
@@ -295,10 +297,10 @@ internal static class TestRunner
         await compiler.CheckAsync("", new Progress<string>(Console.WriteLine), default);
         try
         {
-            await compiler.CompileAsync(Compiler.Sample("texdesk-missing-test"), null, 1, default);
+            await compiler.CompileAsync(Compiler.Sample("localleaf-missing-test"), null, 1, default);
             throw new Exception("Missing package test did not fail");
         }
-        catch (BuildException ex) when (ex.Log.Contains("texdesk-missing-test.sty") && !ex.Log.Contains("downloading", StringComparison.OrdinalIgnoreCase))
+        catch (BuildException ex) when (ex.Log.Contains("localleaf-missing-test.sty") && !ex.Log.Contains("downloading", StringComparison.OrdinalIgnoreCase))
         {
             Console.WriteLine("PASS: missing dependency fails locally");
         }

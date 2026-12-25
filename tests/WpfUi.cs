@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Controls.Primitives;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
@@ -28,10 +29,13 @@ internal static class WpfUi
         await Dispatcher.Yield(DispatcherPriority.Background);
     }
 
-    public static async Task ToggleAsync(CheckBox checkBox)
+    public static async Task SelectDelayAsync(ComboBox selector, int seconds)
     {
-        var peer = new CheckBoxAutomationPeer(checkBox);
-        ((IToggleProvider)peer).Toggle();
+        selector.SetCurrentValue(Selector.SelectedValueProperty, seconds);
         await Dispatcher.Yield(DispatcherPriority.Background);
+        if (selector.SelectedItem is not RenderDelay option || option.Seconds != seconds)
+        {
+            throw new Exception($"Render delay {seconds} was not selected.");
+        }
     }
 }

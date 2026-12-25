@@ -1,7 +1,7 @@
 {
-  "IdleDelayMs": 3500,
+  "AutosaveDelayMs": 3500,
   "FoldingDelayMs": 200,
-  "AutoRender": true,
+  "RenderDelaySeconds": 3,
   "ProcessTimeoutSeconds": 180,
   "LogCharacterLimit": 2000000,
   "PreviewPixels": 3000,

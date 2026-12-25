@@ -71,7 +71,10 @@ Choosing No replaces the recovery copy with the new document.</value></data>
   <data name="PreviousPreview" xml:space="preserve"><value>Previous preview</value></data>
   <data name="Ready" xml:space="preserve"><value>Ready offline.</value></data>
   <data name="Render" xml:space="preserve"><value>Render</value></data>
-  <data name="RenderHint" xml:space="preserve"><value>Render {0:0.###} seconds after typing stops. Local drafts are saved independently.</value></data>
+  <data name="RenderHint" xml:space="preserve"><value>Set how long to wait after typing. None requires Render or Ctrl+Enter. Autosave stays on.</value></data>
+  <data name="Immediate" xml:space="preserve"><value>Immediate</value></data>
+  <data name="Seconds" xml:space="preserve"><value>{0}s</value></data>
+  <data name="NoAutoRender" xml:space="preserve"><value>None</value></data>
   <data name="RenderTooltip" xml:space="preserve"><value>Render preview (Ctrl+Enter)</value></data>
   <data name="Rendering" xml:space="preserve"><value>Rendering offline…</value></data>
   <data name="RestoreFailed" xml:space="preserve"><value>Could not restore the last session. {0}</value></data>

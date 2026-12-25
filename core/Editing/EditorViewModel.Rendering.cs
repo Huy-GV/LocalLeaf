@@ -10,7 +10,7 @@ public sealed partial class EditorViewModel
     private CancellationTokenSource? running;
     private bool checking;
     private bool pending;
-    private bool skipAutomatic;
+    private bool automaticRenderRunning;
     private string log = "";
 
     public Preview? Preview
@@ -37,11 +37,39 @@ public sealed partial class EditorViewModel
     public string PageLabel => Preview == null ? Messages.Preview : string.Format(Messages.PageLabel, Preview.Page, Preview.Pages);
     private bool ShouldRender => AutoRender && Stale && compiler.Ready && !string.IsNullOrWhiteSpace(Text);
 
+    private void CancelScheduledRender()
+    {
+        renderTimer.Cancel();
+        pending = false;
+    }
+
+    private void OnRenderDue()
+    {
+        if (closing || !ShouldRender)
+        {
+            return;
+        }
+
+        if (IsIdle)
+        {
+            StartAutomaticRender();
+        }
+        else
+        {
+            pending = true;
+        }
+    }
+
+    private void StartAutomaticRender()
+    {
+        pending = false;
+        _ = ExecuteAsync(automatic: true);
+    }
+
     private void RenderOrCancel()
     {
         // A manual render consumes the queued render, but leaves the draft timer running.
-        skipAutomatic = true;
-        pending = false;
+        CancelScheduledRender();
         if (running != null)
         {
             running.Cancel();
@@ -61,11 +89,12 @@ public sealed partial class EditorViewModel
         }
     }
 
-    private async Task ExecuteAsync(bool check = false, int page = 0)
+    private async Task ExecuteAsync(bool check = false, int page = 0, bool automatic = false)
     {
         using var job = new CancellationTokenSource();
         running = job;
         checking = check;
+        automaticRenderRunning = automatic;
         var input = Current;
         Message(check ? Messages.Checking : page == 0 ? Messages.Rendering : Messages.Loading);
         try
@@ -83,7 +112,7 @@ public sealed partial class EditorViewModel
                 job.Token.ThrowIfCancellationRequested();
                 log = result;
                 ShowSetup = false;
-                pending = idle == null && ShouldRender;
+                pending = !renderTimer.IsPending && ShouldRender;
                 Message(Messages.CheckPassed);
             }
             else
@@ -133,6 +162,7 @@ public sealed partial class EditorViewModel
         {
             running = null;
             checking = false;
+            automaticRenderRunning = false;
             Notify();
         }
 
@@ -142,7 +172,7 @@ public sealed partial class EditorViewModel
         }
         else if (pending && ShouldRender)
         {
-            RenderOrCancel();
+            StartAutomaticRender();
         }
     }
 }

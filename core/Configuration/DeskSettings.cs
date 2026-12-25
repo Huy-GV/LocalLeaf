@@ -4,7 +4,7 @@ namespace LocalLeaf.Core;
 
 public sealed record DeskSettings
 {
-    public required int IdleDelayMs
+    public required int AutosaveDelayMs
     {
         get; init;
     }
@@ -12,7 +12,7 @@ public sealed record DeskSettings
     {
         get; init;
     }
-    public required bool AutoRender
+    public required int RenderDelaySeconds
     {
         get; init;
     }
@@ -63,7 +63,8 @@ public sealed record DeskSettings
         var settings = JsonSerializer.Deserialize<DeskSettings>(File.ReadAllBytes(path));
         if (settings is not
             {
-                IdleDelayMs: >= 1 and <= 60000,
+                AutosaveDelayMs: >= 1 and <= 60000,
+                RenderDelaySeconds: >= RenderDelay.None and <= RenderDelay.Maximum,
                 FoldingDelayMs: >= 1 and <= 10000,
                 ProcessTimeoutSeconds: >= 1 and <= 3600,
                 LogCharacterLimit: >= 1000 and <= 10000000,

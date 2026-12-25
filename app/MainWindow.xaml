@@ -96,9 +96,14 @@
       <Border Grid.Column="2" Grid.RowSpan="2" CornerRadius="11" BorderThickness="1" BorderBrush="{DynamicResource Stroke}" Background="{DynamicResource Panel}"/>
       <Border Grid.Column="2" Margin="1" CornerRadius="10,10,0,0" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Stroke}" Background="{DynamicResource Header}"/>
       <DockPanel Margin="16,0,12,0">
-        <CheckBox Style="{StaticResource Switch}" x:Name="Auto" Content="{x:Static core:Messages.AutoLabel}"
-          IsChecked="{Binding AutoRender, Mode=TwoWay}" DockPanel.Dock="Right" FontSize="13"
-          VerticalAlignment="Center" VerticalContentAlignment="Center" ToolTip="{Binding RenderHint}" />
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+          <TextBlock Text="{x:Static core:Messages.AutoLabel}" VerticalAlignment="Center" FontSize="13"
+            Foreground="{DynamicResource Secondary}" Margin="0,0,8,0"/>
+          <ComboBox x:Name="RenderDelay" Width="112" FontSize="13" VerticalContentAlignment="Center"
+            AutomationProperties.Name="{x:Static core:Messages.AutoLabel}" ToolTip="{x:Static core:Messages.RenderHint}"
+            ItemsSource="{Binding RenderDelays}" DisplayMemberPath="Label" SelectedValuePath="Seconds"
+            SelectedValue="{Binding RenderDelaySeconds, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+        </StackPanel>
         <TextBlock FontFamily="{StaticResource Symbols}" Foreground="{DynamicResource Accent}" Text="&#xE943;" VerticalAlignment="Center" Margin="0,0,9,0"/>
         <TextBlock x:Name="FileLabel" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
           VerticalAlignment="Center" Margin="0,0,10,0" Text="{Binding FileLabel}" ToolTip="{Binding FileHint}" />

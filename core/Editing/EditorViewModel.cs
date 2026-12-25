@@ -8,22 +8,23 @@ public sealed partial class EditorViewModel : INotifyPropertyChanged
     private readonly ICompiler compiler;
     private readonly ISessionStore drafts;
     private readonly IEditorDialogs dialogs;
-    private readonly TimeSpan delay;
+    private readonly TimeSpan autosaveDelay;
     private readonly List<EditorCommand> commands = [];
-    private CancellationTokenSource? idle;
+    private readonly Debouncer autosave = new();
+    private readonly Debouncer renderTimer = new();
     private string? source;
     private string? original = "";
     private bool sessionActive;
     private bool closing;
-    private bool autoRender;
+    private int renderDelaySeconds;
 
     public EditorViewModel(ICompiler compiler, ISessionStore drafts, IEditorDialogs dialogs, DeskSettings settings)
     {
         this.compiler = compiler;
         this.drafts = drafts;
         this.dialogs = dialogs;
-        delay = TimeSpan.FromMilliseconds(settings.IdleDelayMs);
-        autoRender = settings.AutoRender;
+        autosaveDelay = TimeSpan.FromMilliseconds(settings.AutosaveDelayMs);
+        renderDelaySeconds = settings.RenderDelaySeconds;
         ShowSetup = !compiler.Ready;
         Status = ShowSetup ? Messages.NeedBundle : Messages.Opening;
         Open = Command(() => Choose(null));
@@ -111,21 +112,29 @@ public sealed partial class EditorViewModel : INotifyPropertyChanged
     public string DraftHint => DraftError ?? drafts.FileName;
     public bool DraftFailed => DraftError != null;
     public string DraftHelp => string.Format(Messages.DraftHelp, drafts.Folder);
-    public string RenderHint => string.Format(Messages.RenderHint, delay.TotalSeconds);
-    private Session Snapshot => new(Text, source, Text != original, AutoRender, Caret);
+    public IReadOnlyList<RenderDelay> RenderDelays => RenderDelay.Choices;
+    private bool AutoRender => renderDelaySeconds != RenderDelay.None;
+    private Session Snapshot => new(Text, source, Text != original, AutoRender, Caret, RenderDelaySeconds);
 
-    public bool AutoRender
+    public int RenderDelaySeconds
     {
-        get => autoRender;
+        get => renderDelaySeconds;
         set
         {
-            if (value == autoRender || closing)
+            if (closing || value == renderDelaySeconds || value is < RenderDelay.None or > RenderDelay.Maximum)
             {
                 return;
             }
 
-            autoRender = value;
-            Schedule();
+            renderDelaySeconds = value;
+            sessionActive = true;
+            SaveDraft();
+            if (!AutoRender && automaticRenderRunning)
+            {
+                running?.Cancel();
+            }
+
+            ScheduleRender();
         }
     }
 
@@ -154,22 +163,36 @@ public sealed partial class EditorViewModel : INotifyPropertyChanged
 
     public void Initialize(string? startupFile)
     {
+        Session? state = null;
+        try
+        {
+            state = drafts.Read();
+            if (state is { AutoRender: false })
+            {
+                renderDelaySeconds = RenderDelay.None;
+            }
+            else if (state?.RenderDelaySeconds is int seconds and >= 0 and <= RenderDelay.Maximum)
+            {
+                renderDelaySeconds = seconds;
+            }
+        }
+        catch (Exception ex)
+        {
+            Message(string.Format(Messages.RestoreFailed, ex.Message), true);
+        }
+
         if (startupFile != null)
         {
             LoadFile(startupFile);
-            if (sessionActive)
-            {
-                return;
-            }
+        }
+
+        if (sessionActive || state == null)
+        {
+            return;
         }
 
         try
         {
-            if (drafts.Read() is not { } state)
-            {
-                return;
-            }
-
             // Keep the recovered text even when the project has moved.
             var path = state.Source;
             if (path != null && (!Path.IsPathFullyQualified(path) || path.StartsWith(@"\\") ||
@@ -178,7 +201,6 @@ public sealed partial class EditorViewModel : INotifyPropertyChanged
                 path = null;
             }
 
-            autoRender = state.AutoRender;
             SetDocument(state.Text, path, state.Modified || path != state.Source, state.Caret);
             Schedule();
             Message(Messages.SessionRestored);
@@ -228,22 +250,42 @@ public sealed partial class EditorViewModel : INotifyPropertyChanged
 
     private void Schedule()
     {
-        StopDelay();
-        skipAutomatic = false;
-        var save = sessionActive && !drafts.Matches(Snapshot);
-        if (sessionActive)
+        autosave.Cancel();
+        DraftError = null;
+        if (drafts.Matches(Snapshot))
         {
-            DraftStatus = save ? Messages.Soon : Messages.SavedSession;
-            DraftError = null;
+            DraftStatus = Messages.SavedSession;
+        }
+        else
+        {
+            DraftStatus = Messages.Soon;
+            autosave.Schedule(autosaveDelay, () =>
+            {
+                SaveDraft();
+                Notify();
+            });
         }
 
-        if (save || ShouldRender)
+        ScheduleRender();
+    }
+
+    private void ScheduleRender()
+    {
+        CancelScheduledRender();
+        var canSchedule = running is null or { IsCancellationRequested: true };
+        if (ShouldRender && (checking || canSchedule))
         {
-            idle = new CancellationTokenSource();
-            _ = OnIdleAsync(idle.Token);
+            renderTimer.Schedule(TimeSpan.FromSeconds(RenderDelaySeconds), OnRenderDue);
         }
 
-        Message(CurrentStatus());
+        if (canSchedule)
+        {
+            Message(CurrentStatus());
+        }
+        else
+        {
+            Notify();
+        }
     }
 
     private string CurrentStatus()
@@ -268,46 +310,8 @@ public sealed partial class EditorViewModel : INotifyPropertyChanged
 
     private void StopDelay()
     {
-        pending = false;
-        idle?.Cancel();
-        idle?.Dispose();
-        idle = null;
-    }
-
-    private async Task OnIdleAsync(CancellationToken token)
-    {
-        try
-        {
-            await Task.Delay(delay, token);
-        }
-        catch (OperationCanceledException)
-        {
-            return;
-        }
-
-        if (token.IsCancellationRequested || closing)
-        {
-            return;
-        }
-
-        StopDelay();
-        if (sessionActive)
-        {
-            SaveDraft();
-            Notify();
-        }
-
-        if (ShouldRender && !skipAutomatic)
-        {
-            if (IsIdle)
-            {
-                RenderOrCancel();
-            }
-            else
-            {
-                pending = true;
-            }
-        }
+        CancelScheduledRender();
+        autosave.Cancel();
     }
 
     private bool SaveDraft()
@@ -392,7 +396,7 @@ public sealed partial class EditorViewModel : INotifyPropertyChanged
             Message(compiler.Ready ? Messages.Ready : Messages.NeedBundle);
             if (ShouldRender)
             {
-                RenderOrCancel();
+                StartAutomaticRender();
             }
         }
         catch (Exception ex)
@@ -413,8 +417,9 @@ public sealed partial class EditorViewModel : INotifyPropertyChanged
             AtomicFile.Save(path, Encoding.UTF8.GetBytes(Text), ".tex");
             source = path;
             original = Text;
+            autosave.Cancel();
             SaveDraft();
-            Schedule();
+            ScheduleRender();
             Message(string.Format(Messages.SourceSaved, source));
             return true;
         }

@@ -9,7 +9,7 @@ public static class AtomicFile
             throw new ArgumentException(string.Format(Messages.FileExtension, extension));
         }
 
-        var staging = Path.Combine(Path.GetDirectoryName(output)!, $".texdesk-{Guid.NewGuid():N}.tmp");
+        var staging = Path.Combine(Path.GetDirectoryName(output)!, $".localleaf-{Guid.NewGuid():N}.tmp");
         try
         {
             File.WriteAllBytes(staging, data);

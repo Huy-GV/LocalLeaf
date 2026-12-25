@@ -3,7 +3,9 @@ using System.Text.RegularExpressions;
 
 namespace LocalLeaf.Core;
 
-public sealed record Session(string Text, string? Source, bool Modified, bool AutoRender, int Caret);
+// Older sessions stored only the toggle. A missing delay uses the configured default.
+public sealed record Session(string Text, string? Source, bool Modified, bool AutoRender, int Caret,
+    int? RenderDelaySeconds = null);
 
 public interface ISessionStore
 {
