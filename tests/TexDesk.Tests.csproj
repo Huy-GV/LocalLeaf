@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../app/TexDesk.csproj" />
+  </ItemGroup>
+  <!-- Run the offline STA test executable without a NuGet test adapter. -->
+  <Target Name="BuildDesktopTests" Condition="'$(VSTestNoBuild)' != 'true'" DependsOnTargets="Build" />
+  <Target Name="RunDesktopTests" BeforeTargets="VSTest" DependsOnTargets="BuildDesktopTests">
+    <PropertyGroup>
+      <TestOptions Condition="'$(FullSuite)' != 'true'">--ui-only</TestOptions>
+    </PropertyGroup>
+    <Exec IgnoreStandardErrorWarningFormat="true" WorkingDirectory="$(MSBuildProjectDirectory)/.."
+          Command="dotnet &quot;$(TargetPath)&quot; release tests/Fixtures/Article.tex $(TestOptions)" />
+  </Target>
+</Project>

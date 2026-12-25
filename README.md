@@ -49,12 +49,22 @@ Edit **core/Messages.resx** for interface text and messages, **app/Resources/LaT
 
 Open TexDesk.slnx with the .NET 10 SDK installed. The framework-dependent release requires the .NET 10 Desktop Runtime. The source archive includes the pinned AvalonEdit 6.3.1.120 NuGet package in vendor, a local-only NuGet.Config, lock files and the MIT notices. The separate Tectonic and Poppler executables and the TeX resource bundle are excluded. To rebuild on this machine, copy those runtime components from the existing release folder.
 
-1. Run `dotnet restore checks/Checks.csproj --configfile NuGet.Config --locked-mode` from the extracted source root. Run `dotnet build TexDesk.slnx -c Release --no-restore` to compile all projects and enforce the style checks. Then run `dotnet publish app/TexDesk.csproj --no-restore -c Release -o release --self-contained false`.
+1. Run `dotnet restore TexDesk.slnx --configfile NuGet.Config --locked-mode` from the extracted source root. Run `dotnet build TexDesk.slnx -c Release --no-restore` to compile all projects and enforce the style checks. Then run `dotnet publish app/TexDesk.csproj --no-restore -c Release -o release --self-contained false`.
 2. Keep AvalonEdit-LICENSE.txt and LICENSE.txt beside the application. Place tectonic.exe and the prepared bundle directory under release. Use a writable local folder for the generated packages cache.
 3. Place Poppler's pdfinfo.exe, pdftoppm.exe and required runtime DLLs under release/poppler.
-4. Run `dotnet run --project checks/Checks.csproj --no-restore -c Release -- release tests/Fixtures/Article.tex` to exercise editing, highlighting, folding, autosave, preview, error handling, package checks and export. The checks write screenshots to the current directory.
 
-Append `--core-only` to the checks command to test silent close, cancellation and recovery without installing the external tools. The checks use temporary drafts and leave your real session alone.
+## Automated tests
+
+Run these commands from the solution directory on Windows.
+
+- `dotnet test` runs the fast session and WPF tests. They exercise the actual editor, buttons, checkbox, window close and reopen. A controllable compiler keeps a render in progress during close. No TeX bundle or interactive desktop input is needed.
+- `dotnet test -p:FullSuite=true` also runs the real offline Tectonic and Poppler tools in **release**. It checks the test article, preview layout, zoom, folding, undo, delayed rendering, autosave, recovery, pagination, missing packages and PDF export.
+
+**tests/TexDesk.Tests.csproj** launches an in-process WPF test executable on an STA thread. WPF automation peers invoke controls through their normal bindings. The executable exits with a failure code if an assertion fails. The suite runs as a single command without a NuGet test adapter, so individual cases do not appear in Test Explorer.
+
+## Local build files
+
+**.scratch/** is ignored by Git. It holds build outputs, intermediate files, restored packages, isolated test data and screenshots. The full suite writes layout snapshots to **.scratch/screenshots/** for debugging. Automated assertions determine the result. Tests use their own recovery directories and leave your editor session untouched. The installed app in **release/** runs independently of **.scratch/**.
 
 ## Code style
 

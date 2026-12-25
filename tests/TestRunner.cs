@@ -10,7 +10,7 @@ using ICSharpCode.AvalonEdit.Folding;
 using TexDesk;
 using TexDesk.Core;
 
-internal static class Checks
+internal static class TestRunner
 {
     [STAThread]
     static int Main(string[] args)
@@ -56,12 +56,19 @@ internal static class Checks
     {
         var home = Path.GetFullPath(args[0]);
         var sample = Path.GetFullPath(args[1]);
-        var folder = Directory.CreateTempSubdirectory("DeskChecks-").FullName;
+        var root = Directory.CreateDirectory(Path.Combine(".scratch", "tests")).FullName;
+        var folder = Directory.CreateDirectory(Path.Combine(root, Guid.NewGuid().ToString("N"))).FullName;
         try
         {
             var settings = DeskSettings.Load(AppContext.BaseDirectory);
-            await SessionChecks.RunAsync(settings, folder);
+            await SessionTests.RunAsync(settings, folder);
             if (args.Contains("--core-only"))
+            {
+                return;
+            }
+
+            await SessionTests.CheckWindowAsync(settings, folder);
+            if (args.Contains("--ui-only"))
             {
                 return;
             }
@@ -91,22 +98,10 @@ internal static class Checks
             return json.RootElement.GetProperty("Text").GetString()!;
         }
 
-        var w = App.CreateWindow(home, draftFolder);
+        var w = App.CreateWindow(home, draftFolder, sample);
         var ui = (Grid)w.Content;
         T Find<T>(string name) => (T)w.FindName(name);
         Button Btn(string name) => Find<Button>(name);
-        void Click(Button b)
-        {
-            Assert(b.IsEnabled, b.Name + " disabled");
-            if (b.Command is { } command)
-            {
-                command.Execute(b.CommandParameter);
-            }
-            else
-            {
-                b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            }
-        }
 
         var editor = Find<TextEditor>("Editor");
         Assert(editor.SyntaxHighlighting?.Name == "LaTeX" && editor.ShowLineNumbers, "Missing LaTeX highlighting");
@@ -133,11 +128,14 @@ internal static class Checks
         void Snap(string name, int width = 1180, int height = 760)
         {
             Layout(width, height);
+            Assert(editor.ActualWidth > 0 && editor.ActualHeight > 0, $"Editor hidden at {width}x{height}");
+            Assert(img.Source != null && img.ActualWidth > 0 && img.ActualHeight > 0, $"Preview hidden at {width}x{height}");
             var bmp = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
             bmp.Render(ui);
             var png = new PngBitmapEncoder();
             png.Frames.Add(BitmapFrame.Create(bmp));
-            using var stream = File.Create(name + ".png");
+            var screenshots = Directory.CreateDirectory(Path.Combine(".scratch", "screenshots"));
+            using var stream = File.Create(Path.Combine(screenshots.FullName, name + ".png"));
             png.Save(stream);
         }
 
@@ -158,22 +156,22 @@ internal static class Checks
             Console.WriteLine(status.Text);
         }
 
-        bool Busy() => Btn("RenderButton").Content.ToString() == "Cancel";
+        bool Busy() => Equals(Btn("RenderButton").Content, Messages.Cancel);
         Layout(1180, 760);
-        w.ViewModel.LoadFile(sample);
-        await Wait(() => !Busy() && !status.Text.Contains("Waiting"));
+        await Dispatcher.Yield(DispatcherPriority.Background);
+        await Wait(() => !Busy() && status.Text != Messages.Waiting);
         Assert(Btn("Export").IsEnabled && img.Source != null, "Preview failed: " + status.Text);
         Snap("preview");
         var zoom = img.Width;
         var tools = Find<StackPanel>("ZoomTools");
-        Click((Button)tools.Children[2]);
+        await WpfUi.ClickAsync((Button)tools.Children[2]);
         Assert(img.Width > zoom, "Zoom in");
-        Click((Button)tools.Children[4]);
+        await WpfUi.ClickAsync((Button)tools.Children[4]);
         Assert(img.Height < 680, "Fit page");
         Snap("fit");
-        Click(Btn("Packages"));
+        await WpfUi.ClickAsync(Btn("Packages"));
         Snap("narrow", 830, 485);
-        Click(Btn("Packages"));
+        await WpfUi.ClickAsync(Btn("Packages"));
         var good = editor.Text;
         var manager = editor.TextArea.GetService(typeof(FoldingManager)) as FoldingManager;
         Assert(manager != null && manager.AllFoldings.Any(), "Missing environment folding");
@@ -184,9 +182,10 @@ internal static class Checks
         Console.WriteLine("PASS: embedded syntax, line numbers, folding, disabled links and no-bundle handling");
         var before = img.Source;
         var sampleBytes = File.ReadAllBytes(sample);
-        editor.Text = good + "% change";
+        editor.CaretOffset = editor.Text.Length;
+        editor.TextArea.PerformTextInput("% change");
         Assert(!Btn("Export").IsEnabled, "Stale preview");
-        editor.Text = good;
+        Assert(editor.Undo() && editor.Text == good, "Editor undo did not restore the source");
         Assert(Btn("Export").IsEnabled, "Undo should restore current preview");
         await Task.Delay(settings.IdleDelayMs + 400);
         Assert(!Busy() && ReferenceEquals(img.Source, before), "Unnecessary re-render on undo");
@@ -201,10 +200,10 @@ internal static class Checks
         await Wait(() => !Busy() && Btn("Export").IsEnabled);
         Assert(!ReferenceEquals(img.Source, before), "Missing automatic render");
         Console.WriteLine("PASS: latest edit rendered and autosaved");
-        Find<CheckBox>("Auto").SetCurrentValue(CheckBox.IsCheckedProperty, false);
+        await WpfUi.ToggleAsync(Find<CheckBox>("Auto"));
         editor.Text = @"\documentclass[12pt]{article}\badcommand";
         Assert(!Btn("Export").IsEnabled, "Stale preview export enabled");
-        Click(Btn("RenderButton"));
+        await WpfUi.ClickAsync(Btn("RenderButton"));
         await Wait(() => !Busy());
         Assert(img.Source != null && !Btn("Export").IsEnabled && Find<Border>("Stale").Visibility == Visibility.Visible, "Failed build hid last preview");
         await Wait(() => SessionText() == editor.Text);
@@ -219,9 +218,9 @@ internal static class Checks
         Console.WriteLine("PASS: draft saved after failed manual render, original intact");
         var doc = good.Replace(@"\end{document}", @"\newpage Second page\end{document}");
         editor.Text = doc;
-        Click(Btn("RenderButton"));
+        await WpfUi.ClickAsync(Btn("RenderButton"));
         await Wait(() => !Busy());
-        Click(Btn("Next"));
+        await WpfUi.ClickAsync(Btn("Next"));
         await Wait(() => !Busy());
         Assert(Find<TextBlock>("PageLabel").Text == "2 / 2", "Page count");
         editor.Text = good;
@@ -237,7 +236,7 @@ internal static class Checks
         var pastedFolder = Path.Combine(folder, "pasted");
         var scratch = App.CreateWindow(home, pastedFolder);
         await Dispatcher.Yield(DispatcherPriority.Background);
-        ((CheckBox)scratch.FindName("Auto")).SetCurrentValue(CheckBox.IsCheckedProperty, false);
+        await WpfUi.ToggleAsync((CheckBox)scratch.FindName("Auto"));
         var pasted = (TextEditor)scratch.FindName("Editor");
         pasted.Text = "Pasted text · Tiếng Việt";
         var latest = pasted.Text + "\r\n" + @"\invalidcommand{unsaved";
@@ -261,7 +260,7 @@ internal static class Checks
         opened.Closed += (_, _) => closed.TrySetResult();
         var active = (TextEditor)opened.FindName("Editor");
         Assert(active.Text == File.ReadAllText(tempSource), "Explicit launch did not override session");
-        ((CheckBox)opened.FindName("Auto")).SetCurrentValue(CheckBox.IsCheckedProperty, false);
+        await WpfUi.ToggleAsync((CheckBox)opened.FindName("Auto"));
         active.Text = latest;
         opened.Close();
         await closed.Task.WaitAsync(TimeSpan.FromSeconds(10));

@@ -10,8 +10,8 @@ TestResults/
 
 # Local installation, working files and TeX runtime caches
 /release/
-/work/
-/checks/bundle/
+/dist/
+/.scratch/
 packages/
 *.zip
 *.previous
