@@ -18,7 +18,7 @@
   </Window.Resources>
   <Grid Background="{DynamicResource Canvas}" TextElement.Foreground="{DynamicResource Ink}">
     <Grid.RowDefinitions>
-      <RowDefinition Height="68" />
+      <RowDefinition Height="58" />
       <RowDefinition Height="Auto" />
       <RowDefinition />
       <RowDefinition Height="38" />
@@ -36,9 +36,8 @@
               ToolTip="{x:Static core:Messages.ThemeDark}" AutomationProperties.Name="{x:Static core:Messages.ThemeDark}"/>
           </StackPanel>
         </Border>
-        <Button x:Name="Packages" Tag="&#xE7B8;" Command="{Binding ToggleSetup}" Content="{x:Static core:Messages.PackagesLabel}"
-          Margin="0,0,9,0" />
-        <Button x:Name="RenderButton" Command="{Binding Render}"
+
+        <Button IsEnabled="{Binding NormalMode}" x:Name="RenderButton" Command="{Binding Render}"
           Content="{Binding RenderLabel}" MinWidth="105" ToolTip="{x:Static core:Messages.RenderTooltip}">
           <Button.Style>
             <Style TargetType="Button" BasedOn="{StaticResource Action}">
@@ -49,19 +48,36 @@
             </Style>
           </Button.Style>
         </Button>
-        <Button x:Name="Export" Tag="&#xE896;"
+        <Button IsEnabled="{Binding NormalMode}" x:Name="Export" Tag="&#xE896;"
           Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Stroke}"
           Command="{Binding Export}" Content="{x:Static core:Messages.ExportLabel}"
           Margin="9,0,0,0" ToolTip="{x:Static core:Messages.ExportTooltip}" />
       </StackPanel>
       <StackPanel Orientation="Horizontal">
         <Image Source="{StaticResource LeafLogo}" Width="34" Height="34" VerticalAlignment="Center"/>
-        <TextBlock Text="{x:Static core:Messages.AppTitle}" FontSize="20" FontWeight="SemiBold"
-          VerticalAlignment="Center" Margin="10,0,18,0" />
+        <Border Width="1" Margin="14,10" Background="{DynamicResource Stroke}"/>
         <Button x:Name="Open" Tag="&#xE8B7;" Command="{Binding Open}" Content="{x:Static core:Messages.OpenLabel}"
           ToolTip="{x:Static core:Messages.OpenTooltip}" />
-        <Button x:Name="SaveTex" Tag="&#xE74E;" Command="{Binding SaveSource}" Content="{x:Static core:Messages.SaveSourceLabel}"
+        <Button IsEnabled="{Binding NormalMode}" x:Name="SaveTex" Tag="&#xE74E;" Command="{Binding SaveSource}" Content="{x:Static core:Messages.SaveSourceLabel}"
           Margin="8,0,0,0" ToolTip="{x:Static core:Messages.SaveSourceTooltip}" />
+        <Border Width="1" Margin="10,13" Background="{DynamicResource Stroke}"/>
+        <Button x:Name="Redact" Click="ToggleRedact" Width="110" IsEnabled="{Binding CanEdit}">
+          <Button.Style>
+            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+              <Setter Property="Tag" Value="&#xEA18;"/>
+              <Setter Property="Content" Value="{x:Static core:Messages.Redact}"/>
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding Redacting}" Value="True">
+                  <Setter Property="Tag" Value="&#xE73E;"/>
+                  <Setter Property="Content" Value="{x:Static core:Messages.RedactActive}"/>
+                  <Setter Property="Background" Value="{DynamicResource Accent}"/>
+                  <Setter Property="Foreground" Value="{DynamicResource OnAccent}"/>
+                  <Setter Property="ToolTip" Value="{x:Static core:Messages.CloseRedact}"/>
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </Button.Style>
+        </Button>
       </StackPanel>
     </DockPanel>
     <Border Grid.Row="1" x:Name="Setup" Margin="12,0,12,10" CornerRadius="8" Visibility="{Binding ShowSetup, Converter={StaticResource Visible}}"
@@ -95,7 +111,7 @@
       <Border Grid.Column="0" Margin="1" CornerRadius="10,10,0,0" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Stroke}" Background="{DynamicResource Header}"/>
       <Border Grid.Column="2" Grid.RowSpan="2" CornerRadius="11" BorderThickness="1" BorderBrush="{DynamicResource Stroke}" Background="{DynamicResource Panel}"/>
       <Border Grid.Column="2" Margin="1" CornerRadius="10,10,0,0" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Stroke}" Background="{DynamicResource Header}"/>
-      <DockPanel Margin="16,0,12,0">
+      <DockPanel Visibility="{Binding NormalMode, Converter={StaticResource Visible}}" Margin="16,0,12,0">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
           <TextBlock Text="{x:Static core:Messages.AutoLabel}" VerticalAlignment="Center" FontSize="13"
             Foreground="{DynamicResource Secondary}" Margin="0,0,8,0"/>
@@ -109,7 +125,7 @@
           VerticalAlignment="Center" Margin="0,0,10,0" Text="{Binding FileLabel}" ToolTip="{Binding FileHint}" />
       </DockPanel>
       <Grid Grid.Row="1" ClipToBounds="True" Margin="1,0,1,8">
-        <ae:TextEditor x:Name="Editor" Background="{DynamicResource Panel}" ShowLineNumbers="True"
+        <ae:TextEditor x:Name="Editor" IsReadOnly="{Binding ExportingCopy, Mode=OneWay}" Background="{DynamicResource Panel}" ShowLineNumbers="True"
           LineNumbersForeground="{DynamicResource Muted}" WordWrap="True"
           Padding="9,13" VerticalScrollBarVisibility="Auto" FontFamily="Cascadia Mono, Consolas" BorderThickness="0"
           Foreground="{DynamicResource Ink}" AutomationProperties.Name="{x:Static core:Messages.SourceName}" />
@@ -119,7 +135,7 @@
       </Grid>
       <GridSplitter Grid.Column="1" Grid.RowSpan="2" HorizontalAlignment="Stretch" Background="Transparent" Cursor="SizeWE"
         ResizeDirection="Columns" ShowsPreview="True" />
-      <DockPanel Grid.Column="2" Margin="9,0">
+      <DockPanel Visibility="{Binding NormalMode, Converter={StaticResource Visible}}" Grid.Column="2" Margin="9,0">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" x:Name="ZoomTools"
           IsEnabled="{Binding HasPreview}">
           <Button Style="{StaticResource Symbol}" Click="ZoomOut" Content="&#xE738;"
@@ -142,7 +158,7 @@
             ToolTip="{x:Static core:Messages.NextPage}" />
         </StackPanel>
       </DockPanel>
-      <Border Grid.Column="2" Grid.Row="1" Background="{DynamicResource Desk}" Margin="1,0,1,1" CornerRadius="0,0,10,10">
+      <Border Visibility="{Binding NormalMode, Converter={StaticResource Visible}}" Grid.Column="2" Grid.Row="1" Background="{DynamicResource Desk}" Margin="1,0,1,1" CornerRadius="0,0,10,10">
         <Grid Margin="0,0,0,5">
         <StackPanel x:Name="Empty" Visibility="{Binding NoPreview, Converter={StaticResource Visible}}"
           HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -168,9 +184,110 @@
         </Border>
         </Grid>
       </Border>
+      <DockPanel Margin="12,0" Visibility="{Binding Redacting, Converter={StaticResource Visible}}">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" IsEnabled="{Binding HasMatches}">
+          <Button x:Name="PreviousMatch" Style="{StaticResource Symbol}" Click="GoBack" Content="&#xE70E;" ToolTip="{x:Static core:Messages.PreviousMatch}"/>
+          <Button x:Name="NextMatch" Style="{StaticResource Symbol}" Click="GoForward" Content="&#xE70D;" ToolTip="{x:Static core:Messages.NextMatch}"/>
+        </StackPanel>
+        <TextBlock Text="{Binding MatchLabel}" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource Accent}"/>
+      </DockPanel>
+      <DockPanel Grid.Column="2" Margin="16,0,8,0" Visibility="{Binding Redacting, Converter={StaticResource Visible}}">
+        <Button DockPanel.Dock="Right" Style="{StaticResource Symbol}" Click="ToggleRedact" Content="&#xE711;"
+          ToolTip="{x:Static core:Messages.CloseRedact}" IsEnabled="{Binding CanEdit}"/>
+        <TextBlock Text="{x:Static core:Messages.RedactionTitle}" VerticalAlignment="Center" FontSize="16" FontWeight="SemiBold"/>
+      </DockPanel>
+      <DockPanel Grid.Column="2" Grid.Row="1" Margin="12,8" x:Name="RedactionPanel"
+        Visibility="{Binding Redacting, Converter={StaticResource Visible}}">
+        <StackPanel DockPanel.Dock="Bottom" Margin="0,0,0,16">
+          <TextBlock Text="{x:Static core:Messages.RedactHelp}" TextWrapping="Wrap" Foreground="{DynamicResource Secondary}" FontSize="12" Margin="2,6"/>
+          <TextBlock Text="{Binding RuleStatus}" ToolTip="{x:Static core:Messages.RuleStorage}" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource Secondary}" Margin="2,0"/>
+          <TextBlock Text="{Binding CopyStatus}" TextWrapping="Wrap" Foreground="{DynamicResource Accent}" FontSize="13" Margin="2,2"/>
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Command="{Binding Render}" Content="{Binding RenderLabel}" Visibility="{Binding ExportingCopy, Converter={StaticResource Visible}}"/>
+            <Button x:Name="ExportTexCopy" Content="{x:Static core:Messages.CopyTex}" IsEnabled="{Binding CanExportCopy}"
+              Click="ExportCopy" BorderBrush="{DynamicResource Stroke}" Margin="0,0,8,0"/>
+            <Button x:Name="ExportPdfCopy" Content="{x:Static core:Messages.CopyPdf}" IsEnabled="{Binding CanExportCopy}"
+              Click="ExportCopy" Style="{StaticResource Action}"/>
+          </StackPanel>
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Top" Margin="2,4,2,10" Text="{x:Static core:Messages.RuleHelp}"
+          FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource Secondary}"/>
+        <Grid DockPanel.Dock="Top" Margin="31,4,32,4" TextBlock.FontSize="12" TextBlock.FontWeight="SemiBold">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="56"/></Grid.ColumnDefinitions>
+          <TextBlock Text="{x:Static core:Messages.RuleFind}"/>
+          <TextBlock Grid.Column="1" Text="{x:Static core:Messages.RuleReplace}"/>
+          <TextBlock Grid.Column="2" Text="{x:Static core:Messages.RuleCount}" HorizontalAlignment="Center"/>
+        </Grid>
+        <Grid VerticalAlignment="Top">
+          <Grid.RowDefinitions>
+            <RowDefinition/>
+            <RowDefinition Height="Auto"/>
+          </Grid.RowDefinitions>
+          <ScrollViewer x:Name="RuleScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl ItemsSource="{Binding Rules}" x:Name="RuleList" IsEnabled="{Binding CanEditRules}">
+              <ItemsControl.Resources>
+                <Style TargetType="TextBox">
+                  <Setter Property="Margin" Value="3,4"/>
+                  <Setter Property="Padding" Value="6,4"/>
+                  <Setter Property="VerticalContentAlignment" Value="Center"/>
+                  <Setter Property="FontSize" Value="13"/>
+                  <Setter Property="Background" Value="{DynamicResource Header}"/>
+                  <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+                  <Setter Property="CaretBrush" Value="{DynamicResource Ink}"/>
+                  <Setter Property="BorderBrush" Value="{DynamicResource Stroke}"/>
+                </Style>
+              </ItemsControl.Resources>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Grid Height="44">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="26"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="56"/><ColumnDefinition Width="32"/>
+                    </Grid.ColumnDefinitions>
+                    <CheckBox VerticalAlignment="Center" IsChecked="{Binding Enabled}" ToolTip="{x:Static core:Messages.EnableRule}"/>
+                    <TextBox x:Name="FindTerm" Grid.Column="1" Text="{Binding Find, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{x:Static core:Messages.RuleFind}"/>
+                    <Grid Grid.Column="2">
+                      <TextBox x:Name="ReplacementBox" Text="{Binding Replace, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{x:Static core:Messages.RuleReplace}"/>
+                      <TextBlock Text="{x:Static core:Messages.DefaultMask}" Foreground="{DynamicResource Muted}" FontSize="12"
+                        VerticalAlignment="Center" Margin="10,0" IsHitTestVisible="False" TextTrimming="CharacterEllipsis">
+                        <TextBlock.Style>
+                          <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                              <DataTrigger Binding="{Binding Text, ElementName=ReplacementBox}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </TextBlock.Style>
+                      </TextBlock>
+                    </Grid>
+                    <Button Grid.Column="3" Click="GoToRule" Content="{Binding Count}" ToolTip="{x:Static core:Messages.NavigateRule}">
+                      <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource Tool}">
+                          <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding Count}" Value="0">
+                              <Setter Property="Foreground" Value="{DynamicResource WarningInk}"/>
+                              <Setter Property="Background" Value="{DynamicResource Warning}"/>
+                            </DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </Button.Style>
+                    </Button>
+                    <Button Grid.Column="4" Style="{StaticResource Symbol}" Click="DeleteRule" Content="&#xE74D;" ToolTip="{x:Static core:Messages.DeleteRule}"/>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+          <Button x:Name="AddRule" Grid.Row="1" HorizontalAlignment="Right" Click="AddRuleClick" Tag="&#xE710;" Content="{x:Static core:Messages.AddRule}"
+            IsEnabled="{Binding CanEditRules}" Foreground="{DynamicResource Accent}" BorderBrush="{DynamicResource Stroke}" Margin="0,8,0,0"/>
+        </Grid>
+      </DockPanel>
     </Grid>
     <Border Grid.Row="3" Padding="17,0">
       <DockPanel>
+        <Button x:Name="Packages" DockPanel.Dock="Right" Style="{StaticResource Tool}" Tag="&#xE7B8;"
+          Command="{Binding ToggleSetup}" Content="{x:Static core:Messages.PackagesLabel}" Visibility="{Binding NormalMode, Converter={StaticResource Visible}}"/>
         <Button x:Name="Details" Tag="&#xE9D5;" Visibility="{Binding HasLog, Converter={StaticResource Visible}}"
           DockPanel.Dock="Right" Content="{x:Static core:Messages.ViewLog}" Style="{StaticResource Tool}"
           Command="{Binding ShowLog}" />

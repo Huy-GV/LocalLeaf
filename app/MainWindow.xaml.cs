@@ -38,6 +38,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         DataContext = viewModel;
         latex = new LatexEditor(Editor, settings);
+        SetupRedaction();
         theme = new WindowTheme(this, latex, preferences, systemIsDark);
         MaxHeight = SystemParameters.VirtualScreenHeight;
         Width = Math.Min(settings.InitialWidth, SystemParameters.WorkArea.Width);
@@ -129,7 +130,10 @@ public partial class MainWindow : Window
     private void WindowClosing(object? sender, CancelEventArgs e)
     {
         e.Cancel = !ViewModel.TryClose();
-        Editor.IsReadOnly = ViewModel.IsClosing;
+        if (ViewModel.IsClosing)
+        {
+            Editor.IsReadOnly = true;
+        }
     }
 
     private void Scale()
@@ -208,6 +212,20 @@ public partial class MainWindow : Window
         if (e.Key == Key.Escape && !ViewModel.IsIdle)
         {
             ViewModel.Render.Execute();
+            e.Handled = true;
+            return;
+        }
+
+        if (ViewModel.Redacting && e.Key == Key.Escape)
+        {
+            ViewModel.ToggleRedaction();
+            e.Handled = true;
+            return;
+        }
+
+        if (ViewModel.Redacting && e.Key == Key.S && Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
+        {
+            _ = ViewModel.ExportCopyAsync(!Keyboard.Modifiers.HasFlag(ModifierKeys.Shift));
             e.Handled = true;
             return;
         }

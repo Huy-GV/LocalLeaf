@@ -78,6 +78,7 @@ internal static class TestRunner
             await SessionTests.CheckWindowAsync(settings, folder);
             await ThemeTests.RunAsync(settings, folder);
             await RenderDelayTests.RunAsync(settings, folder);
+            await RedactionTests.RunAsync(settings, folder, args.Contains("--ui-only") ? null : new Compiler(home, settings));
             if (args.Contains("--ui-only"))
             {
                 return;
@@ -173,6 +174,15 @@ internal static class TestRunner
         Assert(Btn("Export").IsEnabled && img.Source != null, "Preview failed: " + status.Text);
         await WpfUi.SelectAsync(w, Appearance.Light);
         Snap("preview");
+        var originalPreview = w.ViewModel.Preview;
+        await WpfUi.ClickAsync(Btn("Redact"));
+        w.ViewModel.AddRule("Included text");
+        Layout(1180, 760);
+        Assert(w.ViewModel.HasMatches, "Live document did not match");
+        await WpfUi.ClickAsync(Btn("Redact"));
+        Layout(1180, 760);
+        Assert(ReferenceEquals(originalPreview, w.ViewModel.Preview) && img.Source != null, "Preview was replaced");
+
         await WpfUi.SelectAsync(w, Appearance.Dark);
         Snap("dark");
         await WpfUi.SelectAsync(w, Appearance.System);

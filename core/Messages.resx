@@ -102,4 +102,35 @@ Choosing No replaces the recovery copy with the new document.</value></data>
   <data name="ThemeLight" xml:space="preserve"><value>Light</value></data>
   <data name="ThemeDark" xml:space="preserve"><value>Dark</value></data>
   <data name="ThemeError" xml:space="preserve"><value>Could not save the appearance setting. {0}</value></data>
+  <data name="Redact" xml:space="preserve"><value>Redact</value></data>
+  <data name="RedactActive" xml:space="preserve"><value>Redact on</value></data>
+  <data name="RedactionTitle" xml:space="preserve"><value>Redact a copy</value></data>
+  <data name="RuleFind" xml:space="preserve"><value>Find</value></data>
+  <data name="RuleReplace" xml:space="preserve"><value>Replace with</value></data>
+  <data name="RuleCount" xml:space="preserve"><value>Matches</value></data>
+  <data name="AddRule" xml:space="preserve"><value>Add rule</value></data>
+  <data name="EnableRule" xml:space="preserve"><value>Enable rule</value></data>
+  <data name="DeleteRule" xml:space="preserve"><value>Remove rule</value></data>
+  <data name="DefaultMask" xml:space="preserve"><value>REDACTED</value></data>
+  <data name="RulesLocal" xml:space="preserve"><value>Rules saved locally</value></data>
+  <data name="RulesPending" xml:space="preserve"><value>Saving rules…</value></data>
+  <data name="InvalidRules" xml:space="preserve"><value>Use unique, nonblank search terms.</value></data>
+  <data name="RulesReadError" xml:space="preserve"><value>Cannot read local rules. Check redaction-rules.json.</value></data>
+  <data name="RulesWriteError" xml:space="preserve"><value>Rules could not be saved locally.</value></data>
+  <data name="TotalMatches" xml:space="preserve"><value>{0} matches</value></data>
+  <data name="MatchIndex" xml:space="preserve"><value>Match {0} of {1}</value></data>
+  <data name="NextMatch" xml:space="preserve"><value>Next match</value></data>
+  <data name="PreviousMatch" xml:space="preserve"><value>Previous match</value></data>
+  <data name="RuleHelp" xml:space="preserve"><value>Exact, case-sensitive matches. Blank replacements use REDACTED.</value></data>
+  <data name="RedactHelp" xml:space="preserve"><value>Review the copy before sharing. PDF export requires a self-contained document.</value></data>
+  <data name="CopyWorking" xml:space="preserve"><value>Preparing copy…</value></data>
+  <data name="KeepOriginal" xml:space="preserve"><value>Choose a different file to keep your original.</value></data>
+  <data name="CopySaved" xml:space="preserve"><value>Redacted copy saved</value></data>
+  <data name="CopyFailed" xml:space="preserve"><value>Export failed. Check the destination and LaTeX resources.</value></data>
+  <data name="CopyTex" xml:space="preserve"><value>Export TeX</value></data>
+  <data name="CopyPdf" xml:space="preserve"><value>Export PDF</value></data>
+  <data name="CloseRedact" xml:space="preserve"><value>Return to preview</value></data>
+  <data name="SelectionRule" xml:space="preserve"><value>Add selection to redaction rules</value></data>
+  <data name="RuleStorage" xml:space="preserve"><value>Shared across documents. Stored locally as plain text.</value></data>
+  <data name="NavigateRule" xml:space="preserve"><value>Jump to next occurrence</value></data>
 </root>

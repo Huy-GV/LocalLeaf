@@ -30,3 +30,5 @@ packages/
 *.png
 latest.json
 Drafts/
+
+redaction-rules.json

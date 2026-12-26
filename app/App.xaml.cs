@@ -44,10 +44,11 @@ public partial class App : Application
         var folder = draftFolder ?? Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TexDesk", "Drafts");
         var dialogs = new DesktopDialogs();
-        var viewModel = new EditorViewModel(new Compiler(home, settings), new LocalDraft(folder), dialogs, settings);
         var userFolder = draftFolder == null
             ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LocalLeaf")
             : Path.Combine(draftFolder, "preferences");
+        var viewModel = new EditorViewModel(new Compiler(home, settings), new LocalDraft(folder), dialogs, settings,
+            new RedactionStore(userFolder));
         var window = new MainWindow(viewModel, settings, new ThemePreferences(userFolder));
         dialogs.Owner = window;
         viewModel.Initialize(startupFile);

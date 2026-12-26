@@ -68,6 +68,17 @@ internal sealed class LatexEditor
         area.TextView.Redraw();
     }
 
+    public void Reveal(TextMatch match)
+    {
+        foreach (var fold in folds.GetFoldingsContaining(match.Offset))
+        {
+            fold.IsFolded = false;
+        }
+
+        var location = editor.Document.GetLocation(match.Offset);
+        editor.ScrollTo(location.Line, location.Column);
+    }
+
     public void ClearError()
     {
         if (errors.Number == 0)

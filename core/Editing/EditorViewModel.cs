@@ -18,9 +18,11 @@ public sealed partial class EditorViewModel : INotifyPropertyChanged
     private bool closing;
     private int renderDelaySeconds;
 
-    public EditorViewModel(ICompiler compiler, ISessionStore drafts, IEditorDialogs dialogs, DeskSettings settings)
+    public EditorViewModel(ICompiler compiler, ISessionStore drafts, IEditorDialogs dialogs, DeskSettings settings,
+        RedactionStore? rulesStore = null)
     {
         this.compiler = compiler;
+        this.rulesStore = rulesStore ?? new RedactionStore(drafts.Folder);
         this.drafts = drafts;
         this.dialogs = dialogs;
         autosaveDelay = TimeSpan.FromMilliseconds(settings.AutosaveDelayMs);
@@ -223,6 +225,7 @@ public sealed partial class EditorViewModel : INotifyPropertyChanged
         log = "";
         ErrorLog = null;
         DocumentLoaded?.Invoke();
+        RefreshMatches();
     }
 
     public void Edit(string text)
@@ -234,6 +237,7 @@ public sealed partial class EditorViewModel : INotifyPropertyChanged
 
         sessionActive = true;
         Text = text;
+        RefreshMatches();
         ErrorLog = null;
         if (!checking)
         {
@@ -338,6 +342,7 @@ public sealed partial class EditorViewModel : INotifyPropertyChanged
         if (!closing)
         {
             StopDelay();
+            FlushRules();
             if (sessionActive && !SaveDraft() && !dialogs.ConfirmLoss(DraftError!))
             {
                 Notify();
