@@ -2,6 +2,9 @@
 
 Write LaTeX and preview the PDF side by side on Windows, entirely offline. Your work stays on your machine. No account or upload is required.
 
+<img width="1919" height="1033" alt="image" src="https://github.com/user-attachments/assets/f15fadff-3442-4578-ace7-de44850ea629" />
+
+
 ## Start writing
 
 Open `dist/LocalLeaf.exe` on Windows x64 with the .NET 10 Desktop Runtime installed. Paste LaTeX or open a `.tex` file.
