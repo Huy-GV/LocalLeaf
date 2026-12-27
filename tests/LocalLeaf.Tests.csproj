@@ -7,7 +7,7 @@
   <ItemGroup>
     <ProjectReference Include="../app/LocalLeaf.csproj" />
   </ItemGroup>
-  <!-- Run the offline STA test executable without a NuGet test adapter. -->
+  <!-- Run the STA test executable without a NuGet test adapter. -->
   <Target Name="BuildDesktopTests" Condition="'$(VSTestNoBuild)' != 'true'" DependsOnTargets="Build" />
   <Target Name="RunDesktopTests" BeforeTargets="VSTest" DependsOnTargets="BuildDesktopTests">
     <PropertyGroup>

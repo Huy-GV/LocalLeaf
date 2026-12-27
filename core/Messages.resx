@@ -14,10 +14,10 @@
   <data name="Cancelled" xml:space="preserve"><value>Cancelled.</value></data>
   <data name="CheckExtras" xml:space="preserve"><value>Check additional packages</value></data>
   <data name="CheckHelp" xml:space="preserve"><value>Checks the installed bundle using a built-in example. No downloads.</value></data>
-  <data name="CheckLabel" xml:space="preserve"><value>Check offline</value></data>
-  <data name="CheckPassed" xml:space="preserve"><value>Offline checks passed for 10, 11 and 12 pt.</value></data>
-  <data name="CheckSize" xml:space="preserve"><value>Checking {0} pt offline.</value></data>
-  <data name="Checking" xml:space="preserve"><value>Checking offline packages…</value></data>
+  <data name="CheckLabel" xml:space="preserve"><value>Check packages</value></data>
+  <data name="CheckPassed" xml:space="preserve"><value>Package checks passed for 10, 11 and 12 pt.</value></data>
+  <data name="CheckSize" xml:space="preserve"><value>Checking {0} pt…</value></data>
+  <data name="Checking" xml:space="preserve"><value>Checking packages…</value></data>
   <data name="ChooseTex" xml:space="preserve"><value>Choose a .tex file.</value></data>
   <data name="ConfirmLoss" xml:space="preserve"><value>Could not save the session. Close anyway and risk losing your latest edits?
 
@@ -45,22 +45,22 @@ Choosing No replaces the recovery copy with the new document.</value></data>
   <data name="MissingBundleHelp" xml:space="preserve"><value>Copy a prepared bundle folder beside LocalLeaf.exe. No resources are downloaded.</value></data>
   <data name="MissingEditorText" xml:space="preserve"><value>Missing editor text.</value></data>
   <data name="MissingEngine" xml:space="preserve"><value>Place tectonic.exe beside LocalLeaf.exe.</value></data>
-  <data name="MissingFont" xml:space="preserve"><value>Missing font. Check the font name and the installed offline bundle.</value></data>
+  <data name="MissingFont" xml:space="preserve"><value>Missing font. Check the font name and the installed TeX bundle.</value></data>
   <data name="MissingPoppler" xml:space="preserve"><value>Missing poppler\{0}.exe beside LocalLeaf.</value></data>
   <data name="MissingSize" xml:space="preserve"><value>Missing {0}. Install a local bundle that includes this size.</value></data>
   <data name="Modified" xml:space="preserve"><value>{0}  •</value></data>
-  <data name="MultiplePages" xml:space="preserve"><value>Preview ready · {0} pages · Offline</value></data>
+  <data name="MultiplePages" xml:space="preserve"><value>Preview ready · {0} pages</value></data>
   <data name="NeedBundle" xml:space="preserve"><value>Install the local TeX bundle before rendering.</value></data>
   <data name="NextPage" xml:space="preserve"><value>Next page</value></data>
   <data name="NoPdf" xml:space="preserve"><value>No PDF was produced. Check the build log.</value></data>
   <data name="OldPreview" xml:space="preserve"><value>Previous preview. Render again to save.</value></data>
-  <data name="OnePage" xml:space="preserve"><value>Preview ready · 1 page · Offline</value></data>
+  <data name="OnePage" xml:space="preserve"><value>Preview ready · 1 page</value></data>
   <data name="OpenLabel" xml:space="preserve"><value>Open</value></data>
   <data name="OpenTooltip" xml:space="preserve"><value>Open LaTeX (Ctrl+O)</value></data>
-  <data name="Opening" xml:space="preserve"><value>Ready offline. Press Ctrl+Enter to render.</value></data>
+  <data name="Opening" xml:space="preserve"><value>Ready. Press Ctrl+Enter to render.</value></data>
   <data name="PackagesHint" xml:space="preserve"><value>e.g. graphicx, booktabs</value></data>
   <data name="PackagesLabel" xml:space="preserve"><value>Packages</value></data>
-  <data name="PackagesTitle" xml:space="preserve"><value>Offline packages · 10, 11 and 12 pt</value></data>
+  <data name="PackagesTitle" xml:space="preserve"><value>Packages · 10, 11 and 12 pt</value></data>
   <data name="PageLabel" xml:space="preserve"><value>{0} / {1}</value></data>
   <data name="PdfFilter" xml:space="preserve"><value>PDF document (*.pdf)|*.pdf</value></data>
   <data name="PdfSaved" xml:space="preserve"><value>Saved {0}</value></data>
@@ -69,14 +69,14 @@ Choosing No replaces the recovery copy with the new document.</value></data>
   <data name="PreviewTitle" xml:space="preserve"><value>PDF preview</value></data>
   <data name="PreviousPage" xml:space="preserve"><value>Previous page</value></data>
   <data name="PreviousPreview" xml:space="preserve"><value>Previous preview</value></data>
-  <data name="Ready" xml:space="preserve"><value>Ready offline.</value></data>
+  <data name="Ready" xml:space="preserve"><value>Ready.</value></data>
   <data name="Render" xml:space="preserve"><value>Render</value></data>
   <data name="RenderHint" xml:space="preserve"><value>Set how long to wait after typing. None requires Render or Ctrl+Enter. Autosave stays on.</value></data>
   <data name="Immediate" xml:space="preserve"><value>Immediate</value></data>
   <data name="Seconds" xml:space="preserve"><value>{0}s</value></data>
   <data name="NoAutoRender" xml:space="preserve"><value>None</value></data>
   <data name="RenderTooltip" xml:space="preserve"><value>Render preview (Ctrl+Enter)</value></data>
-  <data name="Rendering" xml:space="preserve"><value>Rendering offline…</value></data>
+  <data name="Rendering" xml:space="preserve"><value>Rendering…</value></data>
   <data name="RestoreFailed" xml:space="preserve"><value>Could not restore the last session. {0}</value></data>
   <data name="SaveFailed" xml:space="preserve"><value>Could not save. Close the destination in other programs or choose another name.</value></data>
   <data name="SaveSourceLabel" xml:space="preserve"><value>Save source</value></data>

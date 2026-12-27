@@ -13,8 +13,8 @@ public partial class MainWindow
     private void SetupRedaction()
     {
         var view = Editor.TextArea.TextView;
-        view.LineTransformers.Add(new MatchPainter(ViewModel, this));
-        ViewModel.HighlightsChanged += match =>
+        view.LineTransformers.Add(new MatchPainter(ViewModel.Redaction, this));
+        ViewModel.Redaction.HighlightsChanged += match =>
         {
             view.Redraw();
             if (match != null)
@@ -29,43 +29,24 @@ public partial class MainWindow
         menu.Items.Add(copy);
         var add = new MenuItem { Header = Messages.SelectionRule };
         menu.Opened += (_, _) => copy.IsEnabled = Editor.SelectionLength > 0;
-        menu.Opened += (_, _) => add.IsEnabled = ViewModel.CanEdit && !string.IsNullOrWhiteSpace(Editor.SelectedText)
+        menu.Opened += (_, _) => add.IsEnabled = ViewModel.Redaction.CanEdit && !string.IsNullOrWhiteSpace(Editor.SelectedText)
             && !Editor.SelectedText.Contains('\n');
-        add.Click += (_, _) => FocusRule(ViewModel.AddRule(Editor.SelectedText));
+        add.Click += (_, _) =>
+        {
+            var rule = ViewModel.Redaction.AddRule(Editor.SelectedText);
+            PanelHost.UpdateLayout();
+            RedactionPane.FocusRule(rule);
+        };
         menu.Items.Add(add);
         Editor.ContextMenu = menu;
     }
 
-    private void ToggleRedact(object sender, RoutedEventArgs e) => ViewModel.ToggleRedaction();
+    private void ToggleRedact(object sender, RoutedEventArgs e) => ViewModel.Redaction.ToggleRedaction();
 
-    private void FocusRule(RuleRow? row)
-    {
-        if (row == null)
-        {
-            return;
-        }
+    private void GoBack(object sender, RoutedEventArgs e) => ViewModel.Redaction.NavigateMatch(-1);
+    private void GoForward(object sender, RoutedEventArgs e) => ViewModel.Redaction.NavigateMatch(1);
 
-        RuleList.UpdateLayout();
-        if (RuleList.ItemContainerGenerator.ContainerFromItem(row) is ContentPresenter container)
-        {
-            container.ApplyTemplate();
-            container.BringIntoView();
-            if (container.ContentTemplate.FindName("FindTerm", container) is TextBox box)
-            {
-                box.Focus();
-                box.SelectAll();
-            }
-        }
-    }
-
-    private void AddRuleClick(object sender, RoutedEventArgs e) => FocusRule(ViewModel.AddRule());
-    private void DeleteRule(object sender, RoutedEventArgs e) => ViewModel.RemoveRule((RuleRow)((Button)sender).DataContext);
-    private void GoToRule(object sender, RoutedEventArgs e) => ViewModel.NavigateMatch(1, (RuleRow)((Button)sender).DataContext);
-    private void GoBack(object sender, RoutedEventArgs e) => ViewModel.NavigateMatch(-1);
-    private void GoForward(object sender, RoutedEventArgs e) => ViewModel.NavigateMatch(1);
-    private async void ExportCopy(object sender, RoutedEventArgs e) => await ViewModel.ExportCopyAsync(sender == ExportPdfCopy);
-
-    private sealed class MatchPainter(EditorViewModel model, Window window) : DocumentColorizingTransformer
+    private sealed class MatchPainter(RedactionViewModel model, Window window) : DocumentColorizingTransformer
     {
         protected override void ColorizeLine(DocumentLine line)
         {

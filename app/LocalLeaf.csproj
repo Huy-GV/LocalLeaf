@@ -6,7 +6,7 @@
     <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
     <ApplicationIcon>Resources/LocalLeaf.ico</ApplicationIcon>
     <Product>LocalLeaf</Product>
-    <Description>Offline LaTeX to PDF</Description>
+    <Description>LaTeX editor and PDF preview</Description>
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="Resources/LocalLeaf.ico" />

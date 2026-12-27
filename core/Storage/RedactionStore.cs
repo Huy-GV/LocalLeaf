@@ -4,7 +4,13 @@ namespace LocalLeaf.Core;
 
 public sealed record Replacement(string Find, string Replace, bool Enabled = true);
 
-public sealed class RedactionStore(string folder)
+public interface IRedactionStore
+{
+    Replacement[] Read();
+    void Save(Replacement[] rules);
+}
+
+public sealed class RedactionStore(string folder) : IRedactionStore
 {
     private readonly string path = Path.Combine(folder, "redaction-rules.json");
 

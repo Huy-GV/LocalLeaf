@@ -9,7 +9,7 @@ internal static class RenderDelayTests
     {
         var drafts = new LocalDraft(Path.Combine(folder, "delay"));
         var compiler = new RecordingCompiler();
-        var model = new EditorViewModel(compiler, drafts, new DesktopDialogs(), settings with
+        var model = App.CreateDocument(compiler, drafts, new DesktopDialogs(), settings with
         {
             AutosaveDelayMs = 100
         });
@@ -36,13 +36,13 @@ internal static class RenderDelayTests
         model.Edit("manual only");
         await Task.Delay(1100);
         Require(compiler.Calls.Count == 2 && drafts.Read()?.Text == "manual only", "None must only disable rendering.");
-        model.Render.Execute();
+        model.Rendering.Render.Execute();
         Require(compiler.Calls.Last() == "manual only", "Manual render did not run.");
         model.TryClose();
 
         var source = Path.Combine(drafts.Folder, "explicit.tex");
         File.WriteAllText(source, "test");
-        var reopened = new EditorViewModel(compiler, new LocalDraft(drafts.Folder), new DesktopDialogs(), settings);
+        var reopened = App.CreateDocument(compiler, new LocalDraft(drafts.Folder), new DesktopDialogs(), settings);
         reopened.Initialize(source);
         Require(reopened.RenderDelaySeconds == RenderDelay.None && compiler.Calls.Count == 3,
             "Opening a file bypassed manual mode.");
@@ -58,7 +58,7 @@ internal static class RenderDelayTests
                 Caret = 2
             };
             File.WriteAllBytes(drafts.FileName, System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(legacy));
-            var restored = new EditorViewModel(compiler, new LocalDraft(drafts.Folder), new DesktopDialogs(), settings);
+            var restored = App.CreateDocument(compiler, new LocalDraft(drafts.Folder), new DesktopDialogs(), settings);
             restored.Initialize(null);
             Require(restored.Text == "legacy" && restored.RenderDelaySeconds == (automatic ? settings.RenderDelaySeconds : RenderDelay.None),
                 "Old toggle preference was not restored.");

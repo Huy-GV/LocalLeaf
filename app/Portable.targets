@@ -6,7 +6,7 @@
     <!-- The child processes and TeX directory bundle need real paths. -->
     <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
     <PublishTrimmed>false</PublishTrimmed>
-    <!-- The offline feed contains AvalonEdit only. Use the installed .NET SDK and Desktop Runtime. -->
+    <!-- The local feed contains AvalonEdit only. Use the installed .NET SDK and Desktop Runtime. -->
     <EnableSingleFileAnalyzer>false</EnableSingleFileAnalyzer>
     <EnableRuntimePackDownload>false</EnableRuntimePackDownload>
     <DisableTransitiveFrameworkReferenceDownloads>true</DisableTransitiveFrameworkReferenceDownloads>
@@ -25,6 +25,6 @@
 
   <Target Name="ValidatePortableInputs" BeforeTargets="PrepareForPublish">
     <Error Condition="!Exists('$(PortableTools)/%(RequiredTool.Identity)')"
-           Text="Missing offline release input: $(PortableTools)/%(RequiredTool.Identity)" />
+           Text="Missing release input: $(PortableTools)/%(RequiredTool.Identity)" />
   </Target>
 </Project>

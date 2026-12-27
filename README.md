@@ -1,6 +1,6 @@
 # LocalLeaf
 
-Write LaTeX, preview the PDF and redact a copy for sharing, all offline on Windows. LocalLeaf runs Tectonic and Poppler on your machine. No account or upload is required.
+Write LaTeX, preview the PDF and redact a copy for sharing on Windows. LocalLeaf runs Tectonic and Poppler on your machine. No account or upload is required.
 
 <img width="1919" height="1021" alt="LocalLeaf showing LaTeX source alongside the rendered PDF" src="https://github.com/user-attachments/assets/6f08e988-7011-41a9-8634-986f6c2ee9ef" />
 
@@ -8,7 +8,7 @@ Write LaTeX, preview the PDF and redact a copy for sharing, all offline on Windo
 
 Open `dist/LocalLeaf.exe` on Windows x64 with the .NET 10 Desktop Runtime installed. Paste LaTeX or open a `.tex` file. If you cloned this repository, follow [Build and test](#build-and-test) first.
 
-The preview updates three seconds after you stop typing. Choose **Immediate**, a delay of **1–5 seconds**, or **None** for manual rendering. Press **Ctrl+Enter** to render now. Use **Packages** in the status bar to check which packages work offline.
+The preview updates three seconds after you stop typing. Choose **Immediate**, a delay of **1–5 seconds**, or **None** for manual rendering. Press **Ctrl+Enter** to render now. Use **Packages** in the status bar to check which packages are available.
 
 LocalLeaf saves one recovery draft after 3.5 seconds of inactivity and on close, even when compilation fails. Opening another document replaces the draft. Save the source separately to keep it.
 
@@ -32,7 +32,7 @@ The draft and rules are stored locally in plain text. Rules apply across documen
 
 Use the .NET 10 SDK on Windows x64. Run `dotnet test` for the editor and session tests.
 
-For offline rendering, supply `release/tectonic.exe`, a Tectonic directory bundle in `release/bundle/` and Poppler's `pdfinfo.exe`, `pdftoppm.exe` and their DLLs in `release/poppler/`. These files are outside Git.
+For rendering, supply `release/tectonic.exe`, a Tectonic directory bundle in `release/bundle/` and Poppler's `pdfinfo.exe`, `pdftoppm.exe` and their DLLs in `release/poppler/`. These files are outside Git.
 
 Run `dotnet test -p:FullSuite=true` for integration tests. Run `.\Publish.ps1` to build and verify `dist/LocalLeaf.exe`.
 

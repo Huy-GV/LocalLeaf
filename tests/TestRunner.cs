@@ -111,7 +111,7 @@ internal static class TestRunner
 
         var w = App.CreateWindow(home, draftFolder, sample);
         var ui = (Grid)w.Content;
-        T Find<T>(string name) => (T)w.FindName(name);
+        T Find<T>(string name) => (T)(w.FindName(name) ?? w.PreviewPane.FindName(name));
         Button Btn(string name) => Find<Button>(name);
 
         var editor = Find<TextEditor>("Editor");
@@ -174,14 +174,14 @@ internal static class TestRunner
         Assert(Btn("Export").IsEnabled && img.Source != null, "Preview failed: " + status.Text);
         await WpfUi.SelectAsync(w, Appearance.Light);
         Snap("preview");
-        var originalPreview = w.ViewModel.Preview;
+        var originalPreview = w.ViewModel.Rendering.Preview;
         await WpfUi.ClickAsync(Btn("Redact"));
-        w.ViewModel.AddRule("Included text");
+        w.ViewModel.Redaction.AddRule("Included text");
         Layout(1180, 760);
-        Assert(w.ViewModel.HasMatches, "Live document did not match");
+        Assert(w.ViewModel.Redaction.HasMatches, "Live document did not match");
         await WpfUi.ClickAsync(Btn("Redact"));
         Layout(1180, 760);
-        Assert(ReferenceEquals(originalPreview, w.ViewModel.Preview) && img.Source != null, "Preview was replaced");
+        Assert(ReferenceEquals(originalPreview, w.ViewModel.Rendering.Preview) && img.Source != null, "Preview was replaced");
 
         await WpfUi.SelectAsync(w, Appearance.Dark);
         Snap("dark");
@@ -191,6 +191,19 @@ internal static class TestRunner
         var tools = Find<StackPanel>("ZoomTools");
         await WpfUi.ClickAsync((Button)tools.Children[2]);
         Assert(img.Width > zoom, "Zoom in");
+        Layout(1180, 760);
+        var viewer = Find<ScrollViewer>("Viewer");
+        viewer.ScrollToVerticalOffset(45);
+        Layout(1180, 760);
+        var offset = viewer.VerticalOffset;
+        var width = img.Width;
+        await WpfUi.ClickAsync(Btn("Redact"));
+        Layout(1180, 760);
+        Assert(!ui.IsAncestorOf(img) && ui.IsAncestorOf(w.RedactionPane), "Redaction did not replace the preview");
+        await WpfUi.ClickAsync(Btn("Redact"));
+        Layout(1180, 760);
+        Assert(ui.IsAncestorOf(img) && img.Width == width && offset > 0 && viewer.VerticalOffset == offset,
+            "Panel switch lost preview zoom or scroll position");
         await WpfUi.ClickAsync((Button)tools.Children[4]);
         Assert(img.Height < 680, "Fit page");
         Snap("fit");
@@ -291,7 +304,7 @@ internal static class TestRunner
         active.Text = latest;
         opened.Close();
         await closed.Task.WaitAsync(TimeSpan.FromSeconds(10));
-        Assert(opened.ViewModel.IsIdle, "Process still running after close");
+        Assert(opened.ViewModel.Operations.IsIdle, "Process still running after close");
         Assert(File.ReadAllText(tempSource) == "opening a file explicitly wins", "Source overwritten");
         File.Delete(tempSource);
         var missing = App.CreateWindow(home, Path.Combine(folder, "explicit"));

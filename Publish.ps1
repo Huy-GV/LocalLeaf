@@ -29,7 +29,7 @@ try {
     }
     $process = Start-Process @options
     if ($process.ExitCode -ne 0) {
-        throw "Packaged app failed its offline render check ($($process.ExitCode)). $(Get-Content $errors -Raw)"
+        throw "Packaged app failed its render check ($($process.ExitCode)). $(Get-Content $errors -Raw)"
     }
 
     [IO.Directory]::CreateDirectory($target) | Out-Null

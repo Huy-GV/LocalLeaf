@@ -13,11 +13,11 @@ internal static class SessionTests
         var drafts = new LocalDraft(Path.Combine(folder, "prompt-free"));
         var dialogs = new TestDialogs();
         var compiler = new PendingCompiler();
-        var editor = new EditorViewModel(compiler, drafts, dialogs, settings);
+        var editor = App.CreateDocument(compiler, drafts, dialogs, settings);
         editor.Edit(@"\incomplete{");
-        editor.Render.Execute();
+        editor.Rendering.Render.Execute();
         var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        editor.CloseReady += () => closed.TrySetResult();
+        editor.Operations.CloseReady += () => closed.TrySetResult();
         if (!editor.TryClose())
         {
             await closed.Task.WaitAsync(TimeSpan.FromSeconds(5));
@@ -31,9 +31,9 @@ internal static class SessionTests
         // A file in place of the drafts directory simulates a write failure without changing permissions.
         var blocked = Path.Combine(folder, "blocked");
         File.WriteAllText(blocked, "");
-        var failed = new EditorViewModel(compiler, new LocalDraft(blocked), dialogs, settings);
+        var failed = App.CreateDocument(compiler, new LocalDraft(blocked), dialogs, settings);
         failed.Edit("do not lose this");
-        if (failed.TryClose() || !failed.DraftFailed || dialogs.Count != 1)
+        if (failed.TryClose() || !failed.Drafts.DraftFailed || dialogs.Count != 1)
         {
             throw new Exception("Declining to lose an unsaved draft must keep the editor open.");
         }
@@ -55,7 +55,7 @@ internal static class SessionTests
 
         async Task<MainWindow> OpenAsync()
         {
-            var model = new EditorViewModel(compiler, new LocalDraft(drafts), dialogs, settings);
+            var model = App.CreateDocument(compiler, new LocalDraft(drafts), dialogs, settings);
             var window = new MainWindow(model, settings);
             model.Initialize(null);
             await Dispatcher.Yield(DispatcherPriority.Background);

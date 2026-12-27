@@ -3,9 +3,47 @@ using System.Text;
 
 namespace LocalLeaf.Core;
 
-public sealed partial class EditorViewModel
+public sealed class RedactionViewModel : ViewModelBase
 {
-    private readonly RedactionStore rulesStore;
+    private readonly DocumentState document;
+    private readonly DocumentOperations operations;
+    private readonly ICompiler compiler;
+    private readonly IEditorDialogs dialogs;
+    private readonly IDocumentFiles files;
+    private readonly IRedactionStore rulesStore;
+
+    public RedactionViewModel(DocumentState document, DocumentOperations operations, ICompiler compiler,
+        IEditorDialogs dialogs, IDocumentFiles files, IRedactionStore rulesStore)
+    {
+        this.document = document;
+        this.operations = operations;
+        this.compiler = compiler;
+        this.dialogs = dialogs;
+        this.files = files;
+        this.rulesStore = rulesStore;
+        operations.PropertyChanged += (_, _) => Changed(nameof(CanExportCopy));
+        Cancel = operations.Command(operations.Cancel, allowBusy: true);
+    }
+
+    public EditorCommand Cancel
+    {
+        get;
+    }
+
+    private void Notify()
+    {
+        Changed(nameof(Matches));
+        Changed(nameof(HasMatches));
+        Changed(nameof(ActiveMatch));
+        Changed(nameof(MatchLabel));
+        Changed(nameof(RuleStatus));
+        Changed(nameof(CopyStatus));
+        Changed(nameof(CanExportCopy));
+        Changed(nameof(CanEditRules));
+        Changed(nameof(CanEdit));
+        Changed(nameof(ExportingCopy));
+    }
+
     private readonly Debouncer writeRules = new();
     private bool rulesLoaded;
     private bool dirtyRules;
@@ -29,7 +67,7 @@ public sealed partial class EditorViewModel
     }
     public bool CanEdit => !ExportingCopy;
     public bool CanEditRules => rulesLoaded && CanEdit;
-    public bool CanExportCopy => IsIdle && Redacting && !invalidRules && Matches.Count > 0;
+    public bool CanExportCopy => operations.IsIdle && Redacting && !invalidRules && Matches.Count > 0;
     public bool HasMatches => Matches.Count > 0;
     public string MatchLabel => currentMatch < 0 ? string.Format(Messages.TotalMatches, Matches.Count)
         : string.Format(Messages.MatchIndex, currentMatch + 1, Matches.Count);
@@ -44,7 +82,7 @@ public sealed partial class EditorViewModel
 
     public void ToggleRedaction()
     {
-        if (closing || ExportingCopy)
+        if (operations.IsClosing || ExportingCopy)
         {
             return;
         }
@@ -53,6 +91,8 @@ public sealed partial class EditorViewModel
         {
             FlushRules();
             Redacting = false;
+            Changed(nameof(Redacting));
+            Changed(nameof(NormalMode));
             Matches = [];
             currentMatch = -1;
             HighlightsChanged?.Invoke(null);
@@ -61,7 +101,8 @@ public sealed partial class EditorViewModel
         }
 
         Redacting = true;
-        ShowSetup = false;
+        Changed(nameof(Redacting));
+        Changed(nameof(NormalMode));
         if (!rulesLoaded)
         {
             try
@@ -150,7 +191,7 @@ public sealed partial class EditorViewModel
         RefreshMatches();
     }
 
-    private void FlushRules()
+    internal void FlushRules()
     {
         writeRules.Cancel();
         if (!dirtyRules || invalidRules)
@@ -172,7 +213,7 @@ public sealed partial class EditorViewModel
         Notify();
     }
 
-    private void RefreshMatches()
+    internal void RefreshMatches()
     {
         if (!Redacting)
         {
@@ -181,7 +222,7 @@ public sealed partial class EditorViewModel
 
         currentMatch = -1;
         CopyStatus = "";
-        Matches = Redactor.Find(Text, Rules);
+        Matches = Redactor.Find(document.Text, Rules);
         foreach (var row in Rules)
         {
             row.Count = 0;
@@ -220,22 +261,25 @@ public sealed partial class EditorViewModel
 
     public async Task ExportCopyAsync(bool pdf)
     {
-        if (!CanExportCopy || closing)
+        if (!CanExportCopy || operations.IsClosing)
         {
             return;
         }
 
+        await operations.RunAsync(token => WriteCopyAsync(pdf, token));
+    }
+
+    private async Task WriteCopyAsync(bool pdf, CancellationToken token)
+    {
         FlushRules();
-        var destination = Path.Combine(Path.GetDirectoryName(source) ??
+        var destination = Path.Combine(Path.GetDirectoryName(document.Source) ??
             Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "redacted.tex");
-        using var job = new CancellationTokenSource();
-        running = job;
         ExportingCopy = true;
         CopyStatus = Messages.CopyWorking;
         Notify();
         try
         {
-            var text = Redactor.Apply(Text, Matches);
+            var text = Redactor.Apply(document.Text, Matches);
             var path = dialogs.Destination(destination, pdf);
             if (path == null)
             {
@@ -243,17 +287,17 @@ public sealed partial class EditorViewModel
                 return;
             }
 
-            if (source != null && Path.GetFullPath(path).Equals(Path.GetFullPath(source), StringComparison.OrdinalIgnoreCase))
+            if (document.Source != null && Path.GetFullPath(path).Equals(Path.GetFullPath(document.Source), StringComparison.OrdinalIgnoreCase))
             {
                 CopyStatus = Messages.KeepOriginal;
                 return;
             }
 
             var bytes = pdf
-                ? (await compiler.CompileAsync(text, null, 1, job.Token)).Pdf
+                ? (await compiler.CompileAsync(text, null, 1, token)).Pdf
                 : Encoding.UTF8.GetBytes(text);
-            job.Token.ThrowIfCancellationRequested();
-            AtomicFile.Save(path, bytes, pdf ? ".pdf" : ".tex");
+            token.ThrowIfCancellationRequested();
+            files.Save(path, bytes, pdf ? ".pdf" : ".tex");
             CopyStatus = Messages.CopySaved;
         }
         catch (OperationCanceledException)
@@ -268,16 +312,7 @@ public sealed partial class EditorViewModel
         finally
         {
             ExportingCopy = false;
-            running = null;
             Notify();
-            if (closing)
-            {
-                CloseReady?.Invoke();
-            }
-            else if (pending && ShouldRender)
-            {
-                StartAutomaticRender();
-            }
         }
     }
 }

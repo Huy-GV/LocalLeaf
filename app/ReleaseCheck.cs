@@ -19,9 +19,9 @@ internal static class ReleaseCheck
             new WindowInteropHelper(window).EnsureHandle();
             var model = window.ViewModel;
             var completed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            model.PropertyChanged += (_, _) =>
+            model.Operations.PropertyChanged += (_, _) =>
             {
-                if (model.IsIdle && (model.HasPreview || model.HasError))
+                if (model.Operations.IsIdle && (model.Rendering.HasPreview || model.HasError))
                 {
                     completed.TrySetResult();
                 }
@@ -29,10 +29,10 @@ internal static class ReleaseCheck
 
             var editor = (TextEditor)window.FindName("Editor");
             editor.Text = Compiler.Sample("", 11);
-            model.Render.Execute();
+            model.Rendering.Render.Execute();
             await completed.Task.WaitAsync(TimeSpan.FromMinutes(3));
             await Dispatcher.Yield(DispatcherPriority.Background);
-            var valid = model.Export.CanExecute(null) && ((Image)window.FindName("PageImage")).Source != null;
+            var valid = model.Export.CanExecute(null) && ((Image)window.PreviewPane.FindName("PageImage")).Source != null;
             if (!valid)
             {
                 Console.Error.WriteLine(model.Status);

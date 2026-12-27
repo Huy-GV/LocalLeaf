@@ -47,11 +47,24 @@ public partial class App : Application
         var userFolder = draftFolder == null
             ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LocalLeaf")
             : Path.Combine(draftFolder, "preferences");
-        var viewModel = new EditorViewModel(new Compiler(home, settings), new LocalDraft(folder), dialogs, settings,
+        var viewModel = CreateDocument(new Compiler(home, settings), new LocalDraft(folder), dialogs, settings,
             new RedactionStore(userFolder));
         var window = new MainWindow(viewModel, settings, new ThemePreferences(userFolder));
         dialogs.Owner = window;
         viewModel.Initialize(startupFile);
         return window;
+    }
+
+    internal static DocumentViewModel CreateDocument(ICompiler compiler, ISessionStore drafts, IEditorDialogs dialogs,
+        DeskSettings settings, IRedactionStore? rules = null, IDocumentFiles? files = null)
+    {
+        files ??= new DocumentFiles();
+        rules ??= new RedactionStore(drafts.Folder);
+        var document = new DocumentState(settings);
+        var operations = new DocumentOperations();
+        var preview = new PreviewViewModel(document, operations, compiler, dialogs);
+        var redaction = new RedactionViewModel(document, operations, compiler, dialogs, files, rules);
+        return new DocumentViewModel(document, operations, dialogs, files, new DraftViewModel(drafts, settings),
+            preview, redaction);
     }
 }
