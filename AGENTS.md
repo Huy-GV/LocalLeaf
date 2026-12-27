@@ -2,10 +2,10 @@
 
 ## Privacy comes first
 
-- Never commit personal information in any form. This covers source, examples, tests, comments, filenames, paths, screenshots, logs, binary metadata, commit messages and Git identities.
+- Never commit personal information in any form. This covers source, examples, tests, comments, filenames, paths, screenshots, logs, binary metadata, commit messages and private email addresses.
 - Create synthetic fixtures from scratch. Use neutral labels, reserved example domains and relative paths. Replacing names in real documents can still expose identifying details.
 - Keep real documents, drafts, exports and private backups outside the repository. Put generated test and build files in the ignored `.scratch/` directory. Never force-add ignored files.
-- Before committing, inspect `git status --short`, `git diff --cached` and both identities with `git var GIT_AUTHOR_IDENT` and `git var GIT_COMMITTER_IDENT`. Use a generic project identity and an address under `example.invalid`. Check binary contents and metadata separately. If privacy is uncertain, leave the file out.
+- Before committing, inspect `git status --short`, `git diff --cached` and both identities with `git var GIT_AUTHOR_IDENT` and `git var GIT_COMMITTER_IDENT`. For commits made on behalf of the owner, use their GitHub username and GitHub no-reply address as author and committer. Never substitute a generic project identity. An assistant may be credited only as a co-author. Check binary contents and metadata separately. If privacy is uncertain, leave the file out.
 - If you find personal information in history, stop publishing and report the affected paths without quoting the data. A deletion commit leaves earlier versions accessible.
 
 ## Design and style
