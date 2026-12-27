@@ -5,6 +5,7 @@ using System.Windows.Threading;
 using ICSharpCode.AvalonEdit;
 using LocalLeaf;
 using LocalLeaf.Core;
+using Microsoft.Extensions.DependencyInjection;
 
 internal static class SessionTests
 {
@@ -13,11 +14,33 @@ internal static class SessionTests
         var drafts = new LocalDraft(Path.Combine(folder, "prompt-free"));
         var dialogs = new TestDialogs();
         var compiler = new PendingCompiler();
-        var editor = App.CreateDocument(compiler, drafts, dialogs, settings);
+        using var editorServices = App.BuildServices(compiler, drafts, dialogs, settings);
+        using var editorScope = editorServices.CreateScope();
+        var editor = editorScope.ServiceProvider.GetRequiredService<DocumentViewModel>();
+        using var secondScope = editorServices.CreateScope();
+        var second = secondScope.ServiceProvider.GetRequiredService<DocumentViewModel>();
+        if (editor != editorScope.ServiceProvider.GetRequiredService<DocumentViewModel>()
+            || editor.PreviewViewModel != editorScope.ServiceProvider.GetRequiredService<PreviewViewModel>()
+            || editor.RedactionViewModel != editorScope.ServiceProvider.GetRequiredService<RedactionViewModel>()
+            || editor.DraftViewModel != editorScope.ServiceProvider.GetRequiredService<DraftViewModel>()
+            || editor.OperationsViewModel != editorScope.ServiceProvider.GetRequiredService<OperationsViewModel>()
+            || editor.OperationsViewModel == second.OperationsViewModel
+            || editor.DraftViewModel == second.DraftViewModel
+            || editor.PreviewViewModel == second.PreviewViewModel
+            || editor.RedactionViewModel == second.RedactionViewModel)
+        {
+            throw new Exception("Each document scope must own exactly one instance of each view model.");
+        }
+
         editor.Edit(@"\incomplete{");
-        editor.Rendering.Render.Execute();
+        editor.PreviewViewModel.Render.Execute();
+        if (second.Text.Length != 0 || !second.OperationsViewModel.IsIdle || editor.OperationsViewModel.IsIdle)
+        {
+            throw new Exception("Document scopes shared text or render state.");
+        }
+
         var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        editor.Operations.CloseReady += () => closed.TrySetResult();
+        editor.OperationsViewModel.CloseReady += () => closed.TrySetResult();
         if (!editor.TryClose())
         {
             await closed.Task.WaitAsync(TimeSpan.FromSeconds(5));
@@ -31,9 +54,11 @@ internal static class SessionTests
         // A file in place of the drafts directory simulates a write failure without changing permissions.
         var blocked = Path.Combine(folder, "blocked");
         File.WriteAllText(blocked, "");
-        var failed = App.CreateDocument(compiler, new LocalDraft(blocked), dialogs, settings);
+        using var failedServices = App.BuildServices(compiler, new LocalDraft(blocked), dialogs, settings);
+        using var failedScope = failedServices.CreateScope();
+        var failed = failedScope.ServiceProvider.GetRequiredService<DocumentViewModel>();
         failed.Edit("do not lose this");
-        if (failed.TryClose() || !failed.Drafts.DraftFailed || dialogs.Count != 1)
+        if (failed.TryClose() || !failed.DraftViewModel.DraftFailed || dialogs.Count != 1)
         {
             throw new Exception("Declining to lose an unsaved draft must keep the editor open.");
         }
@@ -55,9 +80,8 @@ internal static class SessionTests
 
         async Task<MainWindow> OpenAsync()
         {
-            var model = App.CreateDocument(compiler, new LocalDraft(drafts), dialogs, settings);
-            var window = new MainWindow(model, settings);
-            model.Initialize(null);
+            var services = App.BuildServices(compiler, new LocalDraft(drafts), dialogs, settings);
+            var window = App.CreateWindow(services);
             await Dispatcher.Yield(DispatcherPriority.Background);
             return window;
         }

@@ -10,50 +10,56 @@ public sealed class DocumentViewModel : ViewModelBase
     private string? original = "";
     private bool sessionActive;
 
-    public DocumentViewModel(DocumentState document, DocumentOperations operations, IEditorDialogs dialogs,
-        IDocumentFiles files, DraftViewModel drafts, PreviewViewModel preview, RedactionViewModel redaction)
+    public DocumentViewModel(
+        DocumentState document,
+        IEditorDialogs dialogs,
+        IDocumentFiles files,
+        DraftViewModel draftViewModel,
+        OperationsViewModel operationsViewModel,
+        PreviewViewModel previewViewModel,
+        RedactionViewModel redactionViewModel)
     {
         this.document = document;
         this.dialogs = dialogs;
         this.files = files;
-        Drafts = drafts;
-        Operations = operations;
-        Rendering = preview;
-        Redaction = redaction;
-        Status = preview.ShowSetup ? Messages.NeedBundle : Messages.Opening;
-        preview.StatusChanged += Message;
-        redaction.PropertyChanged += (_, change) =>
+        DraftViewModel = draftViewModel;
+        OperationsViewModel = operationsViewModel;
+        PreviewViewModel = previewViewModel;
+        RedactionViewModel = redactionViewModel;
+        Status = previewViewModel.ShowSetup ? Messages.NeedBundle : Messages.Opening;
+        previewViewModel.StatusChanged += Message;
+        redactionViewModel.PropertyChanged += (_, change) =>
         {
-            if (change.PropertyName == nameof(Redaction.Redacting))
+            if (change.PropertyName == nameof(RedactionViewModel.Redacting))
             {
-                preview.HideSetup();
-                Changed(nameof(ActivePanel));
+                previewViewModel.HideSetup();
+                Changed(nameof(ActivePanelViewModel));
             }
         };
 
-        Open = operations.Command(() => Choose(null));
-        OpenDraft = operations.Command(() => Choose(drafts.Folder));
-        SaveSource = operations.Command(() => WriteSource(), () => !IsEmpty);
-        Export = operations.Command(SavePdf, () => preview.HasPreview && !preview.Stale);
+        Open = operationsViewModel.Command(() => Choose(null));
+        OpenDraft = operationsViewModel.Command(() => Choose(draftViewModel.Folder));
+        SaveSource = operationsViewModel.Command(() => WriteSource(), () => !IsEmpty);
+        Export = operationsViewModel.Command(SavePdf, () => previewViewModel.HasPreview && !previewViewModel.Stale);
     }
 
-    public DocumentOperations Operations
+    public OperationsViewModel OperationsViewModel
     {
         get;
     }
-    public DraftViewModel Drafts
+    public DraftViewModel DraftViewModel
     {
         get;
     }
-    public PreviewViewModel Rendering
+    public PreviewViewModel PreviewViewModel
     {
         get;
     }
-    public RedactionViewModel Redaction
+    public RedactionViewModel RedactionViewModel
     {
         get;
     }
-    public ViewModelBase ActivePanel => Redaction.Redacting ? Redaction : Rendering;
+    public ViewModelBase ActivePanelViewModel => RedactionViewModel.Redacting ? RedactionViewModel : PreviewViewModel;
     public event Action? DocumentLoaded;
     public EditorCommand Open
     {
@@ -98,7 +104,7 @@ public sealed class DocumentViewModel : ViewModelBase
         get => document.RenderDelaySeconds;
         set
         {
-            if (Operations.IsClosing || value == RenderDelaySeconds || value is < RenderDelay.None or > RenderDelay.Maximum)
+            if (OperationsViewModel.IsClosing || value == RenderDelaySeconds || value is < RenderDelay.None or > RenderDelay.Maximum)
             {
                 return;
             }
@@ -106,8 +112,8 @@ public sealed class DocumentViewModel : ViewModelBase
             document.RenderDelaySeconds = value;
             Changed();
             sessionActive = true;
-            Drafts.Save(Snapshot);
-            Rendering.DelayChanged();
+            DraftViewModel.Save(Snapshot);
+            PreviewViewModel.DelayChanged();
         }
     }
 
@@ -123,8 +129,8 @@ public sealed class DocumentViewModel : ViewModelBase
         Changed(nameof(FileLabel));
         Changed(nameof(FileHint));
         Changed(nameof(IsEmpty));
-        Operations.RefreshCommands();
-        Redaction.RefreshMatches();
+        OperationsViewModel.RefreshCommands();
+        RedactionViewModel.RefreshMatches();
     }
 
     public void Initialize(string? startupFile)
@@ -132,7 +138,7 @@ public sealed class DocumentViewModel : ViewModelBase
         Session? state = null;
         try
         {
-            state = Drafts.Read();
+            state = DraftViewModel.Read();
             if (state is { AutoRender: false })
             {
                 document.RenderDelaySeconds = RenderDelay.None;
@@ -185,14 +191,14 @@ public sealed class DocumentViewModel : ViewModelBase
         document.Source = path;
         original = modified ? null : text;
         Caret = Math.Clamp(caret, 0, text.Length);
-        Rendering.Reset();
+        PreviewViewModel.Reset();
         DocumentLoaded?.Invoke();
         DocumentChanged();
     }
 
     public void Edit(string text)
     {
-        if (Operations.IsClosing || Text == text)
+        if (OperationsViewModel.IsClosing || Text == text)
         {
             return;
         }
@@ -200,37 +206,37 @@ public sealed class DocumentViewModel : ViewModelBase
         sessionActive = true;
         document.Text = text;
         DocumentChanged();
-        Rendering.Edited();
+        PreviewViewModel.Edited();
         Schedule();
     }
 
     private void Schedule()
     {
-        Drafts.Schedule(() => Snapshot);
-        Rendering.ScheduleRender();
+        DraftViewModel.Schedule(() => Snapshot);
+        PreviewViewModel.ScheduleRender();
     }
 
     private void StopDelay()
     {
-        Rendering.CancelScheduledRender();
-        Drafts.Cancel();
+        PreviewViewModel.CancelScheduledRender();
+        DraftViewModel.Cancel();
     }
 
     public bool TryClose()
     {
-        if (!Operations.IsClosing)
+        if (!OperationsViewModel.IsClosing)
         {
             StopDelay();
-            Redaction.FlushRules();
-            if (sessionActive && !Drafts.Save(Snapshot) && !dialogs.ConfirmLoss(Drafts.DraftError!))
+            RedactionViewModel.FlushRules();
+            if (sessionActive && !DraftViewModel.Save(Snapshot) && !dialogs.ConfirmLoss(DraftViewModel.DraftError!))
             {
                 return false;
             }
 
-            Operations.Close();
+            OperationsViewModel.Close();
         }
 
-        return Operations.IsIdle;
+        return OperationsViewModel.IsIdle;
     }
 
     private void Choose(string? folder)
@@ -250,7 +256,7 @@ public sealed class DocumentViewModel : ViewModelBase
 
     public void LoadFile(string path)
     {
-        if (!Operations.IsIdle || Operations.IsClosing)
+        if (!OperationsViewModel.IsIdle || OperationsViewModel.IsClosing)
         {
             return;
         }
@@ -274,8 +280,8 @@ public sealed class DocumentViewModel : ViewModelBase
 
             StopDelay();
             SetDocument(text, Path.GetFullPath(path), false, 0);
-            Drafts.Save(Snapshot);
-            Rendering.RenderOnOpen();
+            DraftViewModel.Save(Snapshot);
+            PreviewViewModel.RenderOnOpen();
         }
         catch (Exception ex)
         {
@@ -296,8 +302,8 @@ public sealed class DocumentViewModel : ViewModelBase
             document.Source = path;
             original = Text;
             DocumentChanged();
-            Drafts.Save(Snapshot);
-            Rendering.ScheduleRender();
+            DraftViewModel.Save(Snapshot);
+            PreviewViewModel.ScheduleRender();
             Message(string.Format(Messages.SourceSaved, document.Source));
             return true;
         }
@@ -312,7 +318,7 @@ public sealed class DocumentViewModel : ViewModelBase
     {
         try
         {
-            var pdf = Rendering.Preview!.Pdf;
+            var pdf = PreviewViewModel.Preview!.Pdf;
             if (dialogs.Destination(document.Source, true) is { } path)
             {
                 files.Save(path, pdf, ".pdf");

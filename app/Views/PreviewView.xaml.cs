@@ -26,18 +26,18 @@ public partial class PreviewView : UserControl
         InitializeComponent();
     }
 
-    internal void Initialize(PreviewViewModel model, DeskSettings settings)
+    internal void Initialize(PreviewViewModel previewViewModel, DeskSettings settings)
     {
         this.settings = settings;
-        DataContext = model;
-        model.PropertyChanged += (_, change) =>
+        DataContext = previewViewModel;
+        previewViewModel.PropertyChanged += (_, change) =>
         {
-            if (change.PropertyName == nameof(model.Preview))
+            if (change.PropertyName == nameof(previewViewModel.Preview))
             {
-                Refresh(model.Preview);
+                Refresh(previewViewModel.Preview);
             }
         };
-        Refresh(model.Preview);
+        Refresh(previewViewModel.Preview);
     }
 
     internal void ResetScroll()

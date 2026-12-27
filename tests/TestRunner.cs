@@ -174,14 +174,14 @@ internal static class TestRunner
         Assert(Btn("Export").IsEnabled && img.Source != null, "Preview failed: " + status.Text);
         await WpfUi.SelectAsync(w, Appearance.Light);
         Snap("preview");
-        var originalPreview = w.ViewModel.Rendering.Preview;
+        var originalPreview = w.ViewModel.PreviewViewModel.Preview;
         await WpfUi.ClickAsync(Btn("Redact"));
-        w.ViewModel.Redaction.AddRule("Included text");
+        w.ViewModel.RedactionViewModel.AddRule("Included text");
         Layout(1180, 760);
-        Assert(w.ViewModel.Redaction.HasMatches, "Live document did not match");
+        Assert(w.ViewModel.RedactionViewModel.HasMatches, "Live document did not match");
         await WpfUi.ClickAsync(Btn("Redact"));
         Layout(1180, 760);
-        Assert(ReferenceEquals(originalPreview, w.ViewModel.Rendering.Preview) && img.Source != null, "Preview was replaced");
+        Assert(ReferenceEquals(originalPreview, w.ViewModel.PreviewViewModel.Preview) && img.Source != null, "Preview was replaced");
 
         await WpfUi.SelectAsync(w, Appearance.Dark);
         Snap("dark");
@@ -304,7 +304,7 @@ internal static class TestRunner
         active.Text = latest;
         opened.Close();
         await closed.Task.WaitAsync(TimeSpan.FromSeconds(10));
-        Assert(opened.ViewModel.Operations.IsIdle, "Process still running after close");
+        Assert(opened.ViewModel.OperationsViewModel.IsIdle, "Process still running after close");
         Assert(File.ReadAllText(tempSource) == "opening a file explicitly wins", "Source overwritten");
         File.Delete(tempSource);
         var missing = App.CreateWindow(home, Path.Combine(folder, "explicit"));

@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using LocalLeaf.Core;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace LocalLeaf;
 
@@ -47,24 +48,73 @@ public partial class App : Application
         var userFolder = draftFolder == null
             ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LocalLeaf")
             : Path.Combine(draftFolder, "preferences");
-        var viewModel = CreateDocument(new Compiler(home, settings), new LocalDraft(folder), dialogs, settings,
-            new RedactionStore(userFolder));
-        var window = new MainWindow(viewModel, settings, new ThemePreferences(userFolder));
-        dialogs.Owner = window;
-        viewModel.Initialize(startupFile);
-        return window;
+        var services = BuildServices(new Compiler(home, settings), new LocalDraft(folder), dialogs, settings,
+            new RedactionStore(userFolder), new ThemePreferences(userFolder));
+        return CreateWindow(services, startupFile);
     }
 
-    internal static DocumentViewModel CreateDocument(ICompiler compiler, ISessionStore drafts, IEditorDialogs dialogs,
-        DeskSettings settings, IRedactionStore? rules = null, IDocumentFiles? files = null)
+    // The window owns the provider and its current document scope.
+    internal static ServiceProvider BuildServices(ICompiler compiler, ISessionStore drafts, IEditorDialogs dialogs,
+        DeskSettings settings, IRedactionStore? rules = null, ThemePreferences? preferences = null,
+        Func<bool>? systemIsDark = null)
     {
-        files ??= new DocumentFiles();
-        rules ??= new RedactionStore(drafts.Folder);
-        var document = new DocumentState(settings);
-        var operations = new DocumentOperations();
-        var preview = new PreviewViewModel(document, operations, compiler, dialogs);
-        var redaction = new RedactionViewModel(document, operations, compiler, dialogs, files, rules);
-        return new DocumentViewModel(document, operations, dialogs, files, new DraftViewModel(drafts, settings),
-            preview, redaction);
+        var services = new ServiceCollection();
+        services.AddSingleton(settings);
+        services.AddSingleton(compiler);
+        services.AddSingleton(drafts);
+        services.AddSingleton(dialogs);
+        services.AddSingleton<IRedactionStore>(rules ?? new RedactionStore(drafts.Folder));
+        services.AddSingleton<IDocumentFiles, DocumentFiles>();
+        if (preferences != null)
+        {
+            services.AddSingleton(preferences);
+        }
+
+        if (systemIsDark != null)
+        {
+            services.AddSingleton(systemIsDark);
+        }
+
+        services.AddScoped<DocumentState>();
+        services.AddScoped<DocumentViewModel>();
+        services.AddScoped<DraftViewModel>();
+        services.AddScoped<OperationsViewModel>();
+        services.AddScoped<PreviewViewModel>();
+        services.AddScoped<RedactionViewModel>();
+        services.AddScoped<MainWindow>();
+
+        return services.BuildServiceProvider(new ServiceProviderOptions
+        {
+            ValidateScopes = true,
+            ValidateOnBuild = true
+        });
+    }
+
+    internal static MainWindow CreateWindow(ServiceProvider services, string? startupFile = null)
+    {
+        var scope = services.CreateScope();
+        try
+        {
+            var window = scope.ServiceProvider.GetRequiredService<MainWindow>();
+            if (scope.ServiceProvider.GetRequiredService<IEditorDialogs>() is DesktopDialogs dialogs)
+            {
+                dialogs.Owner = window;
+            }
+
+            window.ViewModel.Initialize(startupFile);
+            window.Closed += (_, _) => DisposeServices();
+            return window;
+        }
+        catch
+        {
+            DisposeServices();
+            throw;
+        }
+
+        void DisposeServices()
+        {
+            scope.Dispose();
+            services.Dispose();
+        }
     }
 }

@@ -15,9 +15,9 @@ internal static class ThemeTests
         var store = Path.Combine(folder, "appearance");
         MainWindow Open()
         {
-            var model = App.CreateDocument(new Compiler(folder, settings), new LocalDraft(store),
-                new DesktopDialogs(), settings);
-            return new MainWindow(model, settings, new ThemePreferences(store), () => dark);
+            var services = App.BuildServices(new Compiler(folder, settings), new LocalDraft(store),
+                new DesktopDialogs(), settings, preferences: new ThemePreferences(store), systemIsDark: () => dark);
+            return App.CreateWindow(services);
         }
 
         static void Verify(MainWindow window, Appearance selected, bool expectedDark)

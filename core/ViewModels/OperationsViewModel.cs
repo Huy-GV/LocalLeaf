@@ -1,7 +1,7 @@
 namespace LocalLeaf.Core;
 
 // A document can have one active compiler, package check or export job.
-public sealed class DocumentOperations : ViewModelBase
+public sealed class OperationsViewModel : ViewModelBase
 {
     private readonly List<EditorCommand> commands = [];
     private CancellationTokenSource? current;

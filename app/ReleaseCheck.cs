@@ -17,11 +17,11 @@ internal static class ReleaseCheck
         {
             var window = App.CreateWindow(AppContext.BaseDirectory, profile.FullName);
             new WindowInteropHelper(window).EnsureHandle();
-            var model = window.ViewModel;
+            var documentViewModel = window.ViewModel;
             var completed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            model.Operations.PropertyChanged += (_, _) =>
+            documentViewModel.OperationsViewModel.PropertyChanged += (_, _) =>
             {
-                if (model.Operations.IsIdle && (model.Rendering.HasPreview || model.HasError))
+                if (documentViewModel.OperationsViewModel.IsIdle && (documentViewModel.PreviewViewModel.HasPreview || documentViewModel.HasError))
                 {
                     completed.TrySetResult();
                 }
@@ -29,13 +29,13 @@ internal static class ReleaseCheck
 
             var editor = (TextEditor)window.FindName("Editor");
             editor.Text = Compiler.Sample("", 11);
-            model.Rendering.Render.Execute();
+            documentViewModel.PreviewViewModel.Render.Execute();
             await completed.Task.WaitAsync(TimeSpan.FromMinutes(3));
             await Dispatcher.Yield(DispatcherPriority.Background);
-            var valid = model.Export.CanExecute(null) && ((Image)window.PreviewPane.FindName("PageImage")).Source != null;
+            var valid = documentViewModel.Export.CanExecute(null) && ((Image)window.PreviewPane.FindName("PageImage")).Source != null;
             if (!valid)
             {
-                Console.Error.WriteLine(model.Status);
+                Console.Error.WriteLine(documentViewModel.Status);
             }
 
             window.Close();

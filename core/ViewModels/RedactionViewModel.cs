@@ -6,23 +6,23 @@ namespace LocalLeaf.Core;
 public sealed class RedactionViewModel : ViewModelBase
 {
     private readonly DocumentState document;
-    private readonly DocumentOperations operations;
+    private readonly OperationsViewModel operationsViewModel;
     private readonly ICompiler compiler;
     private readonly IEditorDialogs dialogs;
     private readonly IDocumentFiles files;
     private readonly IRedactionStore rulesStore;
 
-    public RedactionViewModel(DocumentState document, DocumentOperations operations, ICompiler compiler,
+    public RedactionViewModel(DocumentState document, OperationsViewModel operationsViewModel, ICompiler compiler,
         IEditorDialogs dialogs, IDocumentFiles files, IRedactionStore rulesStore)
     {
         this.document = document;
-        this.operations = operations;
+        this.operationsViewModel = operationsViewModel;
         this.compiler = compiler;
         this.dialogs = dialogs;
         this.files = files;
         this.rulesStore = rulesStore;
-        operations.PropertyChanged += (_, _) => Changed(nameof(CanExportCopy));
-        Cancel = operations.Command(operations.Cancel, allowBusy: true);
+        operationsViewModel.PropertyChanged += (_, _) => Changed(nameof(CanExportCopy));
+        Cancel = operationsViewModel.Command(operationsViewModel.Cancel, allowBusy: true);
     }
 
     public EditorCommand Cancel
@@ -67,7 +67,7 @@ public sealed class RedactionViewModel : ViewModelBase
     }
     public bool CanEdit => !ExportingCopy;
     public bool CanEditRules => rulesLoaded && CanEdit;
-    public bool CanExportCopy => operations.IsIdle && Redacting && !invalidRules && Matches.Count > 0;
+    public bool CanExportCopy => operationsViewModel.IsIdle && Redacting && !invalidRules && Matches.Count > 0;
     public bool HasMatches => Matches.Count > 0;
     public string MatchLabel => currentMatch < 0 ? string.Format(Messages.TotalMatches, Matches.Count)
         : string.Format(Messages.MatchIndex, currentMatch + 1, Matches.Count);
@@ -82,7 +82,7 @@ public sealed class RedactionViewModel : ViewModelBase
 
     public void ToggleRedaction()
     {
-        if (operations.IsClosing || ExportingCopy)
+        if (operationsViewModel.IsClosing || ExportingCopy)
         {
             return;
         }
@@ -261,12 +261,12 @@ public sealed class RedactionViewModel : ViewModelBase
 
     public async Task ExportCopyAsync(bool pdf)
     {
-        if (!CanExportCopy || operations.IsClosing)
+        if (!CanExportCopy || operationsViewModel.IsClosing)
         {
             return;
         }
 
-        await operations.RunAsync(token => WriteCopyAsync(pdf, token));
+        await operationsViewModel.RunAsync(token => WriteCopyAsync(pdf, token));
     }
 
     private async Task WriteCopyAsync(bool pdf, CancellationToken token)

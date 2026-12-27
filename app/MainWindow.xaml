@@ -47,18 +47,18 @@
           </StackPanel>
         </Border>
 
-        <Button IsEnabled="{Binding Redaction.NormalMode}" x:Name="RenderButton" Command="{Binding Rendering.Render}"
-          Content="{Binding Rendering.RenderLabel}" MinWidth="105" ToolTip="{x:Static core:Messages.RenderTooltip}">
+        <Button IsEnabled="{Binding RedactionViewModel.NormalMode}" x:Name="RenderButton" Command="{Binding PreviewViewModel.Render}"
+          Content="{Binding PreviewViewModel.RenderLabel}" MinWidth="105" ToolTip="{x:Static core:Messages.RenderTooltip}">
           <Button.Style>
             <Style TargetType="Button" BasedOn="{StaticResource Action}">
               <Setter Property="Tag" Value="&#xE768;"/>
               <Style.Triggers>
-                <DataTrigger Binding="{Binding Operations.IsIdle}" Value="False"><Setter Property="Tag" Value="&#xE71A;"/></DataTrigger>
+                <DataTrigger Binding="{Binding OperationsViewModel.IsIdle}" Value="False"><Setter Property="Tag" Value="&#xE71A;"/></DataTrigger>
               </Style.Triggers>
             </Style>
           </Button.Style>
         </Button>
-        <Button IsEnabled="{Binding Redaction.NormalMode}" x:Name="Export" Tag="&#xE896;"
+        <Button IsEnabled="{Binding RedactionViewModel.NormalMode}" x:Name="Export" Tag="&#xE896;"
           Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Stroke}"
           Command="{Binding Export}" Content="{x:Static core:Messages.ExportLabel}"
           Margin="9,0,0,0" ToolTip="{x:Static core:Messages.ExportTooltip}" />
@@ -68,16 +68,16 @@
         <Border Width="1" Margin="14,10" Background="{DynamicResource Stroke}"/>
         <Button x:Name="Open" Tag="&#xE8B7;" Command="{Binding Open}" Content="{x:Static core:Messages.OpenLabel}"
           ToolTip="{x:Static core:Messages.OpenTooltip}" />
-        <Button IsEnabled="{Binding Redaction.NormalMode}" x:Name="SaveTex" Tag="&#xE74E;" Command="{Binding SaveSource}" Content="{x:Static core:Messages.SaveSourceLabel}"
+        <Button IsEnabled="{Binding RedactionViewModel.NormalMode}" x:Name="SaveTex" Tag="&#xE74E;" Command="{Binding SaveSource}" Content="{x:Static core:Messages.SaveSourceLabel}"
           Margin="8,0,0,0" ToolTip="{x:Static core:Messages.SaveSourceTooltip}" />
         <Border Width="1" Margin="10,13" Background="{DynamicResource Stroke}"/>
-        <Button x:Name="Redact" Click="ToggleRedact" Width="110" IsEnabled="{Binding Redaction.CanEdit}">
+        <Button x:Name="Redact" Click="ToggleRedact" Width="110" IsEnabled="{Binding RedactionViewModel.CanEdit}">
           <Button.Style>
             <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
               <Setter Property="Tag" Value="&#xEA18;"/>
               <Setter Property="Content" Value="{x:Static core:Messages.Redact}"/>
               <Style.Triggers>
-                <DataTrigger Binding="{Binding Redaction.Redacting}" Value="True">
+                <DataTrigger Binding="{Binding RedactionViewModel.Redacting}" Value="True">
                   <Setter Property="Tag" Value="&#xE73E;"/>
                   <Setter Property="Content" Value="{x:Static core:Messages.RedactActive}"/>
                   <Setter Property="Background" Value="{DynamicResource Accent}"/>
@@ -90,20 +90,20 @@
         </Button>
       </StackPanel>
     </DockPanel>
-    <Border Grid.Row="1" x:Name="Setup" Margin="12,0,12,10" CornerRadius="8" Visibility="{Binding Rendering.ShowSetup, Converter={StaticResource Visible}}"
+    <Border Grid.Row="1" x:Name="Setup" Margin="12,0,12,10" CornerRadius="8" Visibility="{Binding PreviewViewModel.ShowSetup, Converter={StaticResource Visible}}"
       Background="{DynamicResource Tint}" Padding="18,12">
       <DockPanel>
-        <Button DockPanel.Dock="Right" x:Name="Prepare" Command="{Binding Rendering.Prepare}"
+        <Button DockPanel.Dock="Right" x:Name="Prepare" Command="{Binding PreviewViewModel.Prepare}"
           Content="{x:Static core:Messages.CheckLabel}" Style="{StaticResource Action}" />
         <StackPanel DockPanel.Dock="Right" Margin="12,0">
           <TextBlock FontSize="12" Text="{x:Static core:Messages.CheckExtras}" />
           <TextBox Width="200" x:Name="Extra" Padding="5,3" BorderBrush="{DynamicResource Stroke}"
-            ToolTip="{x:Static core:Messages.PackagesHint}" IsEnabled="{Binding Operations.IsIdle}"
-            Text="{Binding Rendering.ExtraPackages, UpdateSourceTrigger=PropertyChanged}" />
+            ToolTip="{x:Static core:Messages.PackagesHint}" IsEnabled="{Binding OperationsViewModel.IsIdle}"
+            Text="{Binding PreviewViewModel.ExtraPackages, UpdateSourceTrigger=PropertyChanged}" />
         </StackPanel>
         <StackPanel VerticalAlignment="Center">
           <TextBlock FontWeight="SemiBold" Text="{x:Static core:Messages.PackagesTitle}" />
-          <TextBlock x:Name="SetupNote" FontSize="13" TextWrapping="Wrap" Text="{Binding Rendering.SetupNote}" />
+          <TextBlock x:Name="SetupNote" FontSize="13" TextWrapping="Wrap" Text="{Binding PreviewViewModel.SetupNote}" />
         </StackPanel>
       </DockPanel>
     </Border>
@@ -121,7 +121,7 @@
       <Border Grid.Column="0" Margin="1" CornerRadius="10,10,0,0" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Stroke}" Background="{DynamicResource Header}"/>
       <Border Grid.Column="2" Grid.RowSpan="2" CornerRadius="11" BorderThickness="1" BorderBrush="{DynamicResource Stroke}" Background="{DynamicResource Panel}"/>
       <Border Grid.Column="2" Margin="1" CornerRadius="10,10,0,0" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Stroke}" Background="{DynamicResource Header}"/>
-      <DockPanel Visibility="{Binding Redaction.NormalMode, Converter={StaticResource Visible}}" Margin="16,0,12,0">
+      <DockPanel Visibility="{Binding RedactionViewModel.NormalMode, Converter={StaticResource Visible}}" Margin="16,0,12,0">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
           <TextBlock Text="{x:Static core:Messages.AutoLabel}" VerticalAlignment="Center" FontSize="13"
             Foreground="{DynamicResource Secondary}" Margin="0,0,8,0"/>
@@ -135,7 +135,7 @@
           VerticalAlignment="Center" Margin="0,0,10,0" Text="{Binding FileLabel}" ToolTip="{Binding FileHint}" />
       </DockPanel>
       <Grid Grid.Row="1" ClipToBounds="True" Margin="1,0,1,8">
-        <ae:TextEditor x:Name="Editor" IsReadOnly="{Binding Redaction.ExportingCopy, Mode=OneWay}" Background="{DynamicResource Panel}" ShowLineNumbers="True"
+        <ae:TextEditor x:Name="Editor" IsReadOnly="{Binding RedactionViewModel.ExportingCopy, Mode=OneWay}" Background="{DynamicResource Panel}" ShowLineNumbers="True"
           LineNumbersForeground="{DynamicResource Muted}" WordWrap="True"
           Padding="9,13" VerticalScrollBarVisibility="Auto" FontFamily="Cascadia Mono, Consolas" BorderThickness="0"
           Foreground="{DynamicResource Ink}" AutomationProperties.Name="{x:Static core:Messages.SourceName}" />
@@ -145,32 +145,32 @@
       </Grid>
       <GridSplitter Grid.Column="1" Grid.RowSpan="2" HorizontalAlignment="Stretch" Background="Transparent" Cursor="SizeWE"
         ResizeDirection="Columns" ShowsPreview="True" />
-      <DockPanel Margin="12,0" Visibility="{Binding Redaction.Redacting, Converter={StaticResource Visible}}">
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" IsEnabled="{Binding Redaction.HasMatches}">
+      <DockPanel Margin="12,0" Visibility="{Binding RedactionViewModel.Redacting, Converter={StaticResource Visible}}">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" IsEnabled="{Binding RedactionViewModel.HasMatches}">
           <Button x:Name="PreviousMatch" Style="{StaticResource Symbol}" Click="GoBack" Content="&#xE70E;" ToolTip="{x:Static core:Messages.PreviousMatch}"/>
           <Button x:Name="NextMatch" Style="{StaticResource Symbol}" Click="GoForward" Content="&#xE70D;" ToolTip="{x:Static core:Messages.NextMatch}"/>
         </StackPanel>
-        <TextBlock Text="{Binding Redaction.MatchLabel}" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource Accent}"/>
+        <TextBlock Text="{Binding RedactionViewModel.MatchLabel}" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource Accent}"/>
       </DockPanel>
       <ContentControl x:Name="PanelHost" Grid.Column="2" Grid.RowSpan="2"
-        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Content="{Binding ActivePanel}"/>
+        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Content="{Binding ActivePanelViewModel}"/>
     </Grid>
     <Border Grid.Row="3" Padding="17,0">
       <DockPanel>
         <Button x:Name="Packages" DockPanel.Dock="Right" Style="{StaticResource Tool}" Tag="&#xE7B8;"
-          Command="{Binding Rendering.ToggleSetup}" Content="{x:Static core:Messages.PackagesLabel}" Visibility="{Binding Redaction.NormalMode, Converter={StaticResource Visible}}"/>
-        <Button x:Name="Details" Tag="&#xE9D5;" Visibility="{Binding Rendering.HasLog, Converter={StaticResource Visible}}"
+          Command="{Binding PreviewViewModel.ToggleSetup}" Content="{x:Static core:Messages.PackagesLabel}" Visibility="{Binding RedactionViewModel.NormalMode, Converter={StaticResource Visible}}"/>
+        <Button x:Name="Details" Tag="&#xE9D5;" Visibility="{Binding PreviewViewModel.HasLog, Converter={StaticResource Visible}}"
           DockPanel.Dock="Right" Content="{x:Static core:Messages.ViewLog}" Style="{StaticResource Tool}"
-          Command="{Binding Rendering.ShowLog}" />
+          Command="{Binding PreviewViewModel.ShowLog}" />
         <Button x:Name="Drafts" Tag="&#xE81C;" DockPanel.Dock="Right" Content="{x:Static core:Messages.DraftsLabel}"
-          Style="{StaticResource Tool}" Command="{Binding OpenDraft}" ToolTip="{Binding Drafts.DraftHelp}" />
+          Style="{StaticResource Tool}" Command="{Binding OpenDraft}" ToolTip="{Binding DraftViewModel.DraftHelp}" />
         <TextBlock x:Name="DraftStatus" DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="12"
-          Margin="8,0,6,0" Text="{Binding Drafts.DraftStatus}" ToolTip="{Binding Drafts.DraftHint}">
+          Margin="8,0,6,0" Text="{Binding DraftViewModel.DraftStatus}" ToolTip="{Binding DraftViewModel.DraftHint}">
           <TextBlock.Style>
             <Style TargetType="TextBlock">
               <Setter Property="Foreground" Value="{DynamicResource Secondary}" />
               <Style.Triggers>
-                <DataTrigger Binding="{Binding Drafts.DraftFailed}" Value="True">
+                <DataTrigger Binding="{Binding DraftViewModel.DraftFailed}" Value="True">
                   <Setter Property="Foreground" Value="{DynamicResource Error}" />
                 </DataTrigger>
               </Style.Triggers>
@@ -182,7 +182,7 @@
             <Style TargetType="Ellipse">
               <Setter Property="Fill" Value="{DynamicResource Accent}" />
               <Style.Triggers>
-                <DataTrigger Binding="{Binding Operations.IsIdle}" Value="False">
+                <DataTrigger Binding="{Binding OperationsViewModel.IsIdle}" Value="False">
                   <Setter Property="Fill" Value="DarkOrange" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding HasError}" Value="True">

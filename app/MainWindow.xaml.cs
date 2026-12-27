@@ -19,35 +19,35 @@ public partial class MainWindow : Window
         get;
     }
 
-    public MainWindow(DocumentViewModel viewModel, DeskSettings settings,
+    public MainWindow(DocumentViewModel documentViewModel, DeskSettings settings,
         ThemePreferences? preferences = null, Func<bool>? systemIsDark = null)
     {
-        ViewModel = viewModel;
+        ViewModel = documentViewModel;
         InitializeComponent();
-        PreviewPane.Initialize(viewModel.Rendering, settings);
-        RedactionPane.DataContext = viewModel.Redaction;
-        DataContext = viewModel;
+        PreviewPane.Initialize(documentViewModel.PreviewViewModel, settings);
+        RedactionPane.DataContext = documentViewModel.RedactionViewModel;
+        DataContext = documentViewModel;
         latex = new LatexEditor(Editor, settings);
         SetupRedaction();
         theme = new WindowTheme(this, latex, preferences, systemIsDark);
         MaxHeight = SystemParameters.VirtualScreenHeight;
         Width = Math.Min(settings.InitialWidth, SystemParameters.WorkArea.Width);
         Height = Math.Min(settings.InitialHeight, SystemParameters.WorkArea.Height);
-        viewModel.DocumentLoaded += LoadEditor;
-        viewModel.Rendering.PropertyChanged += RefreshError;
-        viewModel.Operations.CloseReady += () => Dispatcher.InvokeAsync(Close);
+        documentViewModel.DocumentLoaded += LoadEditor;
+        documentViewModel.PreviewViewModel.PropertyChanged += RefreshError;
+        documentViewModel.OperationsViewModel.CloseReady += () => Dispatcher.InvokeAsync(Close);
         Editor.TextChanged += (_, _) =>
         {
             if (!loading)
             {
-                viewModel.Edit(Editor.Text);
+                documentViewModel.Edit(Editor.Text);
             }
         };
         Editor.TextArea.Caret.PositionChanged += (_, _) =>
         {
             if (!loading)
             {
-                viewModel.Caret = Editor.CaretOffset;
+                documentViewModel.Caret = Editor.CaretOffset;
             }
         };
         Loaded += (_, _) =>
@@ -78,9 +78,9 @@ public partial class MainWindow : Window
 
     private void RefreshError(object? sender, PropertyChangedEventArgs e)
     {
-        if (error != ViewModel.Rendering.ErrorLog)
+        if (error != ViewModel.PreviewViewModel.ErrorLog)
         {
-            error = ViewModel.Rendering.ErrorLog;
+            error = ViewModel.PreviewViewModel.ErrorLog;
             if (error == null)
             {
                 latex.ClearError();
@@ -95,7 +95,7 @@ public partial class MainWindow : Window
     private void WindowClosing(object? sender, CancelEventArgs e)
     {
         e.Cancel = !ViewModel.TryClose();
-        if (ViewModel.Operations.IsClosing)
+        if (ViewModel.OperationsViewModel.IsClosing)
         {
             Editor.IsReadOnly = true;
         }
@@ -103,23 +103,23 @@ public partial class MainWindow : Window
 
     private void Shortcut(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape && !ViewModel.Operations.IsIdle)
+        if (e.Key == Key.Escape && !ViewModel.OperationsViewModel.IsIdle)
         {
-            ViewModel.Rendering.Render.Execute();
+            ViewModel.PreviewViewModel.Render.Execute();
             e.Handled = true;
             return;
         }
 
-        if (ViewModel.Redaction.Redacting && e.Key == Key.Escape)
+        if (ViewModel.RedactionViewModel.Redacting && e.Key == Key.Escape)
         {
-            ViewModel.Redaction.ToggleRedaction();
+            ViewModel.RedactionViewModel.ToggleRedaction();
             e.Handled = true;
             return;
         }
 
-        if (ViewModel.Redaction.Redacting && e.Key == Key.S && Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
+        if (ViewModel.RedactionViewModel.Redacting && e.Key == Key.S && Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
         {
-            _ = ViewModel.Redaction.ExportCopyAsync(!Keyboard.Modifiers.HasFlag(ModifierKeys.Shift));
+            _ = ViewModel.RedactionViewModel.ExportCopyAsync(!Keyboard.Modifiers.HasFlag(ModifierKeys.Shift));
             e.Handled = true;
             return;
         }
@@ -143,14 +143,14 @@ public partial class MainWindow : Window
         }
         else if (e.Key == Key.Enter)
         {
-            if (ViewModel.Operations.IsIdle)
+            if (ViewModel.OperationsViewModel.IsIdle)
             {
-                ViewModel.Rendering.Render.Execute();
+                ViewModel.PreviewViewModel.Render.Execute();
             }
         }
         else if (e.Key == Key.S)
         {
-            if (ViewModel.Operations.IsIdle)
+            if (ViewModel.OperationsViewModel.IsIdle)
             {
                 if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))
                 {
@@ -162,7 +162,7 @@ public partial class MainWindow : Window
                 }
             }
         }
-        else if (e.Key == Key.O && ViewModel.Operations.IsIdle)
+        else if (e.Key == Key.O && ViewModel.OperationsViewModel.IsIdle)
         {
             ViewModel.Open.Execute();
         }
@@ -181,7 +181,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var canDrop = ViewModel.Operations.IsIdle && e.Data.GetData(DataFormats.FileDrop) is string[] { Length: 1 } paths
+        var canDrop = ViewModel.OperationsViewModel.IsIdle && e.Data.GetData(DataFormats.FileDrop) is string[] { Length: 1 } paths
             && paths[0].EndsWith(".tex", StringComparison.OrdinalIgnoreCase);
         e.Effects = canDrop ? DragDropEffects.Copy : DragDropEffects.None;
         e.Handled = true;
@@ -194,7 +194,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (ViewModel.Operations.IsIdle && e.Data.GetData(DataFormats.FileDrop) is string[] { Length: 1 } paths)
+        if (ViewModel.OperationsViewModel.IsIdle && e.Data.GetData(DataFormats.FileDrop) is string[] { Length: 1 } paths)
         {
             ViewModel.LoadFile(paths[0]);
         }

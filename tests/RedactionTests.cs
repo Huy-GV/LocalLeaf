@@ -31,13 +31,13 @@ Orchard Labs and Orchard. Orchard Labs.
 % test@example.invalid
 \end{document}";
         File.WriteAllText(source, text);
-        var model = App.CreateDocument(compiler ?? new Compiler(dir, settings), drafts, dialogs,
+        var services = App.BuildServices(compiler ?? new Compiler(dir, settings), drafts, dialogs,
             settings with
             {
                 RenderDelaySeconds = -1
             }, store);
-        var window = new MainWindow(model, settings);
-        model.Initialize(source);
+        var window = App.CreateWindow(services, source);
+        var model = window.ViewModel;
         var grid = (Grid)window.Content;
         Button Button(string id) => (Button)(window.FindName(id) ?? window.RedactionPane.FindName(id));
         void Layout(int width, int height)
@@ -55,8 +55,8 @@ Orchard Labs and Orchard. Orchard Labs.
         var saveOrigin = Position(save);
         await WpfUi.ClickAsync(redact);
         Layout(1180, 720);
-        Require(model.Redaction.Redacting && model.Redaction.Rules.Count == 1, "Redaction panel did not open");
-        Require(window.PanelHost.Content == model.Redaction && window.RedactionPane.DataContext == model.Redaction,
+        Require(model.RedactionViewModel.Redacting && model.RedactionViewModel.Rules.Count == 1, "Redaction panel did not open");
+        Require(window.PanelHost.Content == model.RedactionViewModel && window.RedactionPane.DataContext == model.RedactionViewModel,
             "The active panel did not switch to the document's redaction model");
         var list = (ItemsControl)window.RedactionPane.FindName("RuleList");
         Require(Position(redact) == origin && Position(save) == saveOrigin && save.Visibility == Visibility.Visible
@@ -64,27 +64,27 @@ Orchard Labs and Orchard. Orchard Labs.
         var item = (ContentPresenter)list.ItemContainerGenerator.ContainerFromIndex(0);
         var box = (TextBox)item.ContentTemplate.FindName("FindTerm", item);
         box.SetCurrentValue(TextBox.TextProperty, "Orchard");
-        model.Redaction.Rules[0].Replace = "Grove";
+        model.RedactionViewModel.Rules[0].Replace = "Grove";
         await WpfUi.ClickAsync(Button("AddRule"));
-        model.Redaction.Rules[1].Find = "Orchard Labs";
-        model.Redaction.Rules[1].Replace = "Orchard";
-        var third = model.Redaction.AddRule("test@example.invalid")!;
-        Require(model.Redaction.Rules[0].Count == 1 && model.Redaction.Rules[1].Count == 2 && third.Count == 1, "Incorrect match count");
+        model.RedactionViewModel.Rules[1].Find = "Orchard Labs";
+        model.RedactionViewModel.Rules[1].Replace = "Orchard";
+        var third = model.RedactionViewModel.AddRule("test@example.invalid")!;
+        Require(model.RedactionViewModel.Rules[0].Count == 1 && model.RedactionViewModel.Rules[1].Count == 2 && third.Count == 1, "Incorrect match count");
         third.Enabled = false;
-        Require(model.Redaction.Matches.Count == 3, "Disabled rule applied");
+        Require(model.RedactionViewModel.Matches.Count == 3, "Disabled rule applied");
         third.Enabled = true;
         third.Find = "Orchard";
-        Require(!model.Redaction.CanExportCopy, "Duplicate accepted");
+        Require(!model.RedactionViewModel.CanExportCopy, "Duplicate accepted");
         third.Find = "test@example.invalid";
         await WpfUi.ClickAsync(Button("NextMatch"));
-        Require(model.Redaction.ActiveMatch?.Rule == model.Redaction.Rules[1], "Match navigation failed");
+        Require(model.RedactionViewModel.ActiveMatch?.Rule == model.RedactionViewModel.Rules[1], "Match navigation failed");
         await WpfUi.ClickAsync(Button("PreviousMatch"));
-        Require(model.Redaction.ActiveMatch?.Rule == third, "Reverse navigation failed");
+        Require(model.RedactionViewModel.ActiveMatch?.Rule == third, "Reverse navigation failed");
         var editor = (TextEditor)window.FindName("Editor");
         editor.Text = text + " % Orchard";
-        Require(model.Redaction.Matches.Count == 5, "Missing live update");
+        Require(model.RedactionViewModel.Matches.Count == 5, "Missing live update");
         editor.Text = text;
-        Require(model.Redaction.Matches.Count == 4, "Stale highlights");
+        Require(model.RedactionViewModel.Matches.Count == 4, "Stale highlights");
         await WpfUi.SelectAsync(window, Appearance.Dark);
         Layout(830, 450);
         Require(Button("ExportTexCopy").ActualWidth > 0 && list.ActualWidth > 0, "Narrow panel clipped");
@@ -111,23 +111,23 @@ Orchard Labs and Orchard. Orchard Labs.
         var copy = File.ReadAllText(Path.Combine(dir, "redacted.tex"));
         Require(copy.Contains("Orchard and Grove. Orchard.") && copy.Contains("% REDACTED"), "Cascading or missing replacement");
         dialogs.Override = source;
-        await model.Redaction.ExportCopyAsync(false);
-        Require(model.Redaction.CopyStatus == Messages.KeepOriginal, "Allowed overwrite");
+        await model.RedactionViewModel.ExportCopyAsync(false);
+        Require(model.RedactionViewModel.CopyStatus == Messages.KeepOriginal, "Allowed overwrite");
         dialogs.Override = null;
         if (compiler != null)
         {
-            await model.Redaction.ExportCopyAsync(true);
+            await model.RedactionViewModel.ExportCopyAsync(true);
             Require(File.ReadAllBytes(Path.Combine(dir, "redacted.pdf")).AsSpan().StartsWith("%PDF-"u8), "PDF export failed");
         }
 
         await WpfUi.ClickAsync(Button("Redact"));
         Layout(1180, 720);
-        Require(window.PanelHost.Content == model.Rendering && window.PreviewPane.DataContext == model.Rendering,
+        Require(window.PanelHost.Content == model.PreviewViewModel && window.PreviewPane.DataContext == model.PreviewViewModel,
             "The preview model was not restored");
         Require(save.IsEnabled && Position(redact) == origin && Equals(redact.Content, Messages.Redact),
             "Toolbar did not reset on exit");
-        Require(!model.Redaction.Redacting && !model.Redaction.HasMatches && store.Read().Length == 3, "Rule persistence failed");
-        Require(model.Rendering.Preview == null && drafts.Read()?.Text == text && File.ReadAllText(source) == text
+        Require(!model.RedactionViewModel.Redacting && !model.RedactionViewModel.HasMatches && store.Read().Length == 3, "Rule persistence failed");
+        Require(model.PreviewViewModel.Preview == null && drafts.Read()?.Text == text && File.ReadAllText(source) == text
             && ((TextEditor)window.FindName("Editor")).Text == text, "Export changed original");
         window.Close();
         Console.WriteLine("PASS: redaction UI, literal overlap, navigation, persistence and isolated export");

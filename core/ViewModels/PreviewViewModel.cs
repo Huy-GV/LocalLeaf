@@ -4,7 +4,7 @@ public sealed class PreviewViewModel : ViewModelBase
 {
     private readonly DocumentState document;
     private readonly ICompiler compiler;
-    private readonly DocumentOperations operations;
+    private readonly OperationsViewModel operationsViewModel;
     private readonly Debouncer renderTimer = new();
 
     // LaTeX whitespace and the directory used for relative inputs both affect the PDF.
@@ -48,24 +48,24 @@ public sealed class PreviewViewModel : ViewModelBase
     }
     public string ExtraPackages { get; set; } = "";
     public string SetupNote => compiler.Ready ? Messages.CheckHelp : Messages.MissingBundleHelp;
-    public string RenderLabel => operations.IsIdle ? Messages.Render : Messages.Cancel;
+    public string RenderLabel => operationsViewModel.IsIdle ? Messages.Render : Messages.Cancel;
     public string PageLabel => Preview == null ? Messages.Preview : string.Format(Messages.PageLabel, Preview.Page, Preview.Pages);
     private bool ShouldRender => document.AutoRender && Stale && compiler.Ready && !string.IsNullOrWhiteSpace(document.Text);
 
-    public PreviewViewModel(DocumentState document, DocumentOperations operations, ICompiler compiler, IEditorDialogs dialogs)
+    public PreviewViewModel(DocumentState document, OperationsViewModel operationsViewModel, ICompiler compiler, IEditorDialogs dialogs)
     {
         this.document = document;
         this.compiler = compiler;
-        this.operations = operations;
-        operations.Completed += ResumePending;
-        operations.PropertyChanged += (_, _) => Changed(nameof(RenderLabel));
+        this.operationsViewModel = operationsViewModel;
+        operationsViewModel.Completed += ResumePending;
+        operationsViewModel.PropertyChanged += (_, _) => Changed(nameof(RenderLabel));
         ShowSetup = !compiler.Ready;
-        ToggleSetup = operations.Command(() => ShowSetup = !ShowSetup);
-        Prepare = operations.Command(() => _ = ExecuteAsync(check: true));
-        Render = operations.Command(RenderOrCancel, allowBusy: true);
-        Previous = operations.Command(() => _ = ExecuteAsync(page: Preview!.Page - 1), () => Preview?.Page > 1);
-        Next = operations.Command(() => _ = ExecuteAsync(page: Preview!.Page + 1), () => Preview?.Page < Preview?.Pages);
-        ShowLog = operations.Command(() => dialogs.ShowLog(log), () => HasLog, allowBusy: true);
+        ToggleSetup = operationsViewModel.Command(() => ShowSetup = !ShowSetup);
+        Prepare = operationsViewModel.Command(() => _ = ExecuteAsync(check: true));
+        Render = operationsViewModel.Command(RenderOrCancel, allowBusy: true);
+        Previous = operationsViewModel.Command(() => _ = ExecuteAsync(page: Preview!.Page - 1), () => Preview?.Page > 1);
+        Next = operationsViewModel.Command(() => _ = ExecuteAsync(page: Preview!.Page + 1), () => Preview?.Page < Preview?.Pages);
+        ShowLog = operationsViewModel.Command(() => dialogs.ShowLog(log), () => HasLog, allowBusy: true);
     }
 
     public event Action<string, bool>? StatusChanged;
@@ -110,7 +110,7 @@ public sealed class PreviewViewModel : ViewModelBase
         Changed(nameof(ShowStale));
         Changed(nameof(Stale));
         Changed(nameof(HasLog));
-        operations.RefreshCommands();
+        operationsViewModel.RefreshCommands();
     }
 
     internal void Reset()
@@ -127,7 +127,7 @@ public sealed class PreviewViewModel : ViewModelBase
     {
         if (!document.AutoRender && automaticRenderRunning)
         {
-            operations.Cancel();
+            operationsViewModel.Cancel();
         }
 
         ScheduleRender();
@@ -138,7 +138,7 @@ public sealed class PreviewViewModel : ViewModelBase
         ErrorLog = null;
         if (!checking)
         {
-            operations.Cancel();
+            operationsViewModel.Cancel();
         }
 
         if (!Stale && Preview != null)
@@ -167,7 +167,7 @@ public sealed class PreviewViewModel : ViewModelBase
     internal void ScheduleRender()
     {
         CancelScheduledRender();
-        var canSchedule = operations.IsIdle || operations.Cancelling;
+        var canSchedule = operationsViewModel.IsIdle || operationsViewModel.Cancelling;
         if (ShouldRender && (checking || canSchedule))
         {
             renderTimer.Schedule(TimeSpan.FromSeconds(document.RenderDelaySeconds), OnRenderDue);
@@ -211,12 +211,12 @@ public sealed class PreviewViewModel : ViewModelBase
 
     private void OnRenderDue()
     {
-        if (operations.IsClosing || !ShouldRender)
+        if (operationsViewModel.IsClosing || !ShouldRender)
         {
             return;
         }
 
-        if (operations.IsIdle)
+        if (operationsViewModel.IsIdle)
         {
             StartAutomaticRender();
         }
@@ -236,9 +236,9 @@ public sealed class PreviewViewModel : ViewModelBase
     {
         // A manual render consumes the queued render, but leaves the draft timer running.
         CancelScheduledRender();
-        if (!operations.IsIdle)
+        if (!operationsViewModel.IsIdle)
         {
-            operations.Cancel();
+            operationsViewModel.Cancel();
         }
         else if (!compiler.Ready)
         {
@@ -256,7 +256,7 @@ public sealed class PreviewViewModel : ViewModelBase
     }
 
     private Task ExecuteAsync(bool check = false, int page = 0, bool automatic = false)
-        => operations.RunAsync(token => RenderAsync(check, page, automatic, token));
+        => operationsViewModel.RunAsync(token => RenderAsync(check, page, automatic, token));
 
     private async Task RenderAsync(bool check, int page, bool automatic, CancellationToken token)
     {

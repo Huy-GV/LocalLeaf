@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows.Threading;
 using LocalLeaf;
 using LocalLeaf.Core;
+using Microsoft.Extensions.DependencyInjection;
 
 internal static class RenderDelayTests
 {
@@ -9,10 +10,12 @@ internal static class RenderDelayTests
     {
         var drafts = new LocalDraft(Path.Combine(folder, "delay"));
         var compiler = new RecordingCompiler();
-        var model = App.CreateDocument(compiler, drafts, new DesktopDialogs(), settings with
+        using var modelServices = App.BuildServices(compiler, drafts, new DesktopDialogs(), settings with
         {
             AutosaveDelayMs = 100
         });
+        using var modelScope = modelServices.CreateScope();
+        var model = modelScope.ServiceProvider.GetRequiredService<DocumentViewModel>();
 
         model.RenderDelaySeconds = 1;
         model.Edit("first");
@@ -36,13 +39,15 @@ internal static class RenderDelayTests
         model.Edit("manual only");
         await Task.Delay(1100);
         Require(compiler.Calls.Count == 2 && drafts.Read()?.Text == "manual only", "None must only disable rendering.");
-        model.Rendering.Render.Execute();
+        model.PreviewViewModel.Render.Execute();
         Require(compiler.Calls.Last() == "manual only", "Manual render did not run.");
         model.TryClose();
 
         var source = Path.Combine(drafts.Folder, "explicit.tex");
         File.WriteAllText(source, "test");
-        var reopened = App.CreateDocument(compiler, new LocalDraft(drafts.Folder), new DesktopDialogs(), settings);
+        using var reopenedServices = App.BuildServices(compiler, new LocalDraft(drafts.Folder), new DesktopDialogs(), settings);
+        using var reopenedScope = reopenedServices.CreateScope();
+        var reopened = reopenedScope.ServiceProvider.GetRequiredService<DocumentViewModel>();
         reopened.Initialize(source);
         Require(reopened.RenderDelaySeconds == RenderDelay.None && compiler.Calls.Count == 3,
             "Opening a file bypassed manual mode.");
@@ -58,7 +63,9 @@ internal static class RenderDelayTests
                 Caret = 2
             };
             File.WriteAllBytes(drafts.FileName, System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(legacy));
-            var restored = App.CreateDocument(compiler, new LocalDraft(drafts.Folder), new DesktopDialogs(), settings);
+            using var restoredServices = App.BuildServices(compiler, new LocalDraft(drafts.Folder), new DesktopDialogs(), settings);
+            using var restoredScope = restoredServices.CreateScope();
+            var restored = restoredScope.ServiceProvider.GetRequiredService<DocumentViewModel>();
             restored.Initialize(null);
             Require(restored.Text == "legacy" && restored.RenderDelaySeconds == (automatic ? settings.RenderDelaySeconds : RenderDelay.None),
                 "Old toggle preference was not restored.");

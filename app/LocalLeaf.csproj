@@ -13,6 +13,7 @@
     <InternalsVisibleTo Include="LocalLeaf.Tests" />
     <ProjectReference Include="../core/LocalLeaf.Core.csproj" />
     <PackageReference Include="AvalonEdit" Version="[6.3.1.120]" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="[10.0.16]" />
     <EmbeddedResource Include="Resources/LaTeX.xshd" LogicalName="LaTeX.xshd" />
     <None Update="settings.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

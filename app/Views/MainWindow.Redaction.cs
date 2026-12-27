@@ -13,8 +13,8 @@ public partial class MainWindow
     private void SetupRedaction()
     {
         var view = Editor.TextArea.TextView;
-        view.LineTransformers.Add(new MatchPainter(ViewModel.Redaction, this));
-        ViewModel.Redaction.HighlightsChanged += match =>
+        view.LineTransformers.Add(new MatchPainter(ViewModel.RedactionViewModel, this));
+        ViewModel.RedactionViewModel.HighlightsChanged += match =>
         {
             view.Redraw();
             if (match != null)
@@ -29,11 +29,11 @@ public partial class MainWindow
         menu.Items.Add(copy);
         var add = new MenuItem { Header = Messages.SelectionRule };
         menu.Opened += (_, _) => copy.IsEnabled = Editor.SelectionLength > 0;
-        menu.Opened += (_, _) => add.IsEnabled = ViewModel.Redaction.CanEdit && !string.IsNullOrWhiteSpace(Editor.SelectedText)
+        menu.Opened += (_, _) => add.IsEnabled = ViewModel.RedactionViewModel.CanEdit && !string.IsNullOrWhiteSpace(Editor.SelectedText)
             && !Editor.SelectedText.Contains('\n');
         add.Click += (_, _) =>
         {
-            var rule = ViewModel.Redaction.AddRule(Editor.SelectedText);
+            var rule = ViewModel.RedactionViewModel.AddRule(Editor.SelectedText);
             PanelHost.UpdateLayout();
             RedactionPane.FocusRule(rule);
         };
@@ -41,16 +41,16 @@ public partial class MainWindow
         Editor.ContextMenu = menu;
     }
 
-    private void ToggleRedact(object sender, RoutedEventArgs e) => ViewModel.Redaction.ToggleRedaction();
+    private void ToggleRedact(object sender, RoutedEventArgs e) => ViewModel.RedactionViewModel.ToggleRedaction();
 
-    private void GoBack(object sender, RoutedEventArgs e) => ViewModel.Redaction.NavigateMatch(-1);
-    private void GoForward(object sender, RoutedEventArgs e) => ViewModel.Redaction.NavigateMatch(1);
+    private void GoBack(object sender, RoutedEventArgs e) => ViewModel.RedactionViewModel.NavigateMatch(-1);
+    private void GoForward(object sender, RoutedEventArgs e) => ViewModel.RedactionViewModel.NavigateMatch(1);
 
-    private sealed class MatchPainter(RedactionViewModel model, Window window) : DocumentColorizingTransformer
+    private sealed class MatchPainter(RedactionViewModel redactionViewModel, Window window) : DocumentColorizingTransformer
     {
         protected override void ColorizeLine(DocumentLine line)
         {
-            foreach (var hit in model.Matches)
+            foreach (var hit in redactionViewModel.Matches)
             {
                 if (hit.Offset >= line.EndOffset)
                 {
@@ -61,7 +61,7 @@ public partial class MainWindow
                 var end = Math.Min(line.EndOffset, hit.Offset + hit.Length);
                 if (start < end)
                 {
-                    var active = hit == model.ActiveMatch;
+                    var active = hit == redactionViewModel.ActiveMatch;
                     ChangeLinePart(start, end, element =>
                     {
                         element.TextRunProperties.SetBackgroundBrush((Brush)window.FindResource(active ? "Accent" : "Warning"));
